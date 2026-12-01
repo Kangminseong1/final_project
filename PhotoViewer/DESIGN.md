@@ -443,7 +443,7 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 
 - 의존성은 `constraintlayout`과 테스트 3종만 뺀다(7.2). 새로 넣는 것은 없다. `TabLayout`·`MaterialCardView`는 이미 있는 `material`, `ListenableFuture`는 CameraX가 가져오는 의존성으로 충분하다. `activity`는 `appcompat`이 끌어오지만 `registerForActivityResult`를 직접 쓰므로 명시해 둔다.
 - 구현을 시작하기 전에 `.\gradlew.bat clean`으로 예전 빌드 산출물(`app/build/` 약 43MB, `build/`)을 지운다. 소스가 아니고 `.gitignore` 대상이다. 초기 정리에서 삭제함.
-- 남은 삭제 대상(`PostActivity`·`EditActivity`와 레이아웃, `backup_rules.xml`·`data_extraction_rules.xml`)은 매니페스트와 다른 코드가 참조해 지금 지우면 빌드가 깨진다. 구현 단계에서 7.2의 수정과 함께 지운다.
+- 남은 삭제 대상(`PostActivity`·`EditActivity`와 레이아웃, `backup_rules.xml`·`data_extraction_rules.xml`)은 1차 구현 1단계에서 7.2의 수정과 함께 지웠다(10.1).
 
 ---
 
@@ -551,6 +551,12 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 5. `CameraActivity`
 6. 알림: `AlertNotifier`, `AlertState`, `AlertService`와 매니페스트 선언, 보드의 알림 카드, 미션 생성
 7. 시나리오 A(교육자로 로그인 → 앱을 닫고 푸시 알림 확인) → (로그아웃) → B → C → D 순서로 에뮬레이터에서 확인(`.\gradlew.bat assembleDebug`)
+
+### 10.1 1차 구현 기록 (시나리오 A: 감지 → 알림 → 미션 생성)
+
+2차(A8·A10, 상세의 인증·취소 버튼, 후면 카메라·셔터, `Labels.progress`)는 만들지 않았다. `SITE_URL` 기본값은 에뮬레이터 로컬 `http://10.0.2.2:8000`이고 배포 주소는 주석으로 남겼다.
+
+- **1단계 (기반·로그인·기존 기능 정리)**: 1차 구현에서 반영함. `Session`, `Background`, `ApiClient`(A1·A3·A4·A9·이미지), `LoginActivity`, 매니페스트·`network_security_config.xml` 정리, 7.3의 파일 6개 삭제. `MainActivity`·`DetailActivity`의 고정 토큰과 `AsyncTask`를 걷어냈고, 상세의 수정·삭제와 카메라 게이트, `CameraActivity`의 `/frame/` 반복 전송을 없앴다(카메라는 미리보기만 남고 어느 화면에서도 열지 않는다).
 
 ---
 
