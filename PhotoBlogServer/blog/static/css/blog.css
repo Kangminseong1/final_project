@@ -35,19 +35,8 @@ h1, h2, h3, h4 {
     color: #828282;
 }
 
-.save {
-    float: right;
-}
-
 .post-form textarea, .post-form input {
     width: 100%;
-}
-
-.top-menu, .top-menu:hover, .top-menu:visited {
-    color: #ffffff;
-    float: right;
-    font-size: 26pt;
-    margin-right: 20px;
 }
 
 .post {
@@ -60,4 +49,27 @@ h1, h2, h3, h4 {
 
 .intruder-image-list {
     object-fit: cover;
+}
+
+.admin-menu {
+    color: #ffffff;
+    float: right;
+    margin-right: 20px;
+}
+
+.admin-menu a {
+    color: #ffffff;
+    margin: 0 10px;
+}
+
+.status-detected {
+    background-color: #828282;
+}
+
+.status-todo {
+    background-color: #ff9400;
+}
+
+.status-done {
+    background-color: #5cb85c;
 }

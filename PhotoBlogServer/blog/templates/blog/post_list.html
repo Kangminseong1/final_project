@@ -6,7 +6,10 @@
         <div class="date">
             {{ post.published_date }}
         </div>
+        <span class="label status-{{ post.status }}">{{ post.get_status_display }}</span>
+        <span class="family">{{ post.family|default:"가정 없음" }}</span>
         <h1><a href="{% url 'post_detail' pk=post.pk %}">{{ post.title }}</a></h1>
+        <p class="targets">정리 대상: {{ post.targets_text|default:"없음" }}</p>
         <img src="{{ post.image.url }}" class="rounded intruder-image-list" alt="{{post.title}}">
     </div>
     {% endfor %}
