@@ -93,5 +93,3 @@ class IntruderImage(viewsets.ModelViewSet):
         if max(image.size) > MAX_FRAME:
             image.thumbnail((MAX_FRAME, MAX_FRAME))
             image.save(post.image.path, quality=90)
-        post.label = ','.join(sorted(detect_labels(image)))
-        post.save()
