@@ -160,7 +160,7 @@ def run(
     ):
         raise FileNotFoundError(f"Source path '{source}' does not exist")
 
-    save_img = not nosave and not source.endswith(".txt")  # save inference images
+    save_img = False  # E-8: never save images/video
 
     if is_url and is_file:
         source = check_file(source)  # download
@@ -247,7 +247,6 @@ def run(
             gn = torch.tensor(im0.shape)[[1, 0, 1, 0]]  # normalization gain whwh
             imc = im0.copy() if save_crop else im0  # for save_crop
             annotator = Annotator(im0, line_width=line_thickness, example=str(names))
-            detected = [0 for i in range(len(names))]
             if len(det):
                 # Rescale boxes from img_size to im0 size
                 det[:, :4] = scale_boxes(im.shape[2:], det[:, :4], im0.shape).round()
@@ -259,7 +258,6 @@ def run(
 
                 # Write results
                 for *xyxy, conf, cls in reversed(det):
-                    detected[int(cls)] = 1
                     c = int(cls)  # integer class
                     label = names[c]
                     confidence = float(conf)
@@ -286,7 +284,7 @@ def run(
                     if save_crop:
                         save_one_box(xyxy, imc, file=save_dir / "crops" / names[c] / f"{p.stem}.jpg", BGR=True)
 
-            cd.add(names,detected,save_dir,im0)
+            cd.add(names, det, im0s[i] if webcam else im0s)
 
             # Stream results
             im0 = annotator.result()
@@ -295,6 +293,7 @@ def run(
                     windows.append(p)
                     cv2.namedWindow(str(p), cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)  # allow window resize (Linux)
                     cv2.resizeWindow(str(p), im0.shape[1], im0.shape[0])
+                cd.draw_roi(im0)
                 cv2.imshow(str(p), im0)
                 cv2.waitKey(1)  # 1 millisecond
 

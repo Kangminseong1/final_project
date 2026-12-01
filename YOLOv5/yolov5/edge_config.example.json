@@ -1,0 +1,9 @@
+{
+  "host": "http://127.0.0.1:8000",
+  "username": "",
+  "password": "",
+  "allowed_classes": ["backpack", "book", "bottle", "bowl", "cell phone", "cup", "remote",
+                      "scissors", "sports ball", "spoon", "teddy bear", "toothbrush"],
+  "roi": [0.0, 0.0, 1.0, 1.0],
+  "leave_delay_sec": 10
+}

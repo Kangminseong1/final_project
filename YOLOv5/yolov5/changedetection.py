@@ -1,74 +1,64 @@
-import os
-import cv2
+import json
 import pathlib
+import time
+import cv2
 import requests
-from datetime import datetime
 
 class ChangeDetection:
-    result_prev = []
-    # HOST = 'http://127.0.0.1:8000'
-    HOST = 'https://alstjde241.pythonanywhere.com'
-    username = 'kmsbob'
-    password = '1111'
-    token = ''
-    title = ''
-    text = ''
-
     def __init__(self, names):
-        self.result_prev = [0 for i in range(len(names))]
+        config_path = pathlib.Path(__file__).parent / "edge_config.json"
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+        self.host = cfg["host"]
+        self.allowed_classes = set(cfg["allowed_classes"])
+        self.roi = cfg.get("roi", [0.0, 0.0, 1.0, 1.0])
+        self.leave_delay = cfg.get("leave_delay_sec", 10)
+        self.last_person = time.monotonic()        # 시작 = 사람이 방금 떠남
+        self.prev = None
+        res = requests.post(self.host + "/api-token-auth/",
+                            {"username": cfg["username"], "password": cfg["password"]})
+        self.headers = {"Authorization": "Token " + res.json()["token"],
+                        "Accept": "application/json"}
 
-        res = requests.post(self.HOST + '/api-token-auth/', {
-            'username': self.username,
-            'password': self.password,
-        })
-        res.raise_for_status()
-        self.token = res.json()['token'] # 토큰 저장
-        print(self.token)
+    def roi_px(self, image):                       # 4.2절
+        h, w = image.shape[:2]
+        l, t, r, b = self.roi
+        return int(l * w), int(t * h), int(r * w), int(b * h)
 
-    def add(self, names, detected_current, save_dir, image):
-        self.author = 1
-        self.title = ''
-        self.text = ''
-        change_flag = 0 # 변화 감지 플래그
-        i = 0
-        while i < len(self.result_prev):
-            if self.result_prev[i] == 0 and detected_current[i] == 1:
-                change_flag = 1
-                self.title = names[i]
-                self.text += names[i] + ", "
-            i += 1
+    def draw_roi(self, view):                      # 미리보기 창 전용
+        x1, y1, x2, y2 = self.roi_px(view)
+        cv2.rectangle(view, (x1, y1), (x2 - 1, y2 - 1), (0, 255, 0), 2)
 
-        self.result_prev = detected_current[:] # 객체 검출 상태 저장
+    def add(self, names, det, image):
+        labels = [(names[int(c)], (x1 + x2) / 2, (y1 + y2) / 2)
+                  for x1, y1, x2, y2, _, c in det.tolist()]
+        now = time.monotonic()
+        if any(n == "person" for n, _, _ in labels):        # 2.1절 E-7
+            self.last_person = now
+            return
+        if now - self.last_person < self.leave_delay:       # 떠난 뒤 대기
+            return
+        x1, y1, x2, y2 = self.roi_px(image)                 # 2.2절 E-2, E-6
+        current = {}
+        for n, cx, cy in labels:
+            if n in self.allowed_classes and x1 <= cx < x2 and y1 <= cy < y2:
+                current[n] = current.get(n, 0) + 1
+        if current == self.prev:                            # 2.3절 E-3
+            return
+        self.prev = current
+        self.send(current, image[y1:y2, x1:x2])
 
-        if change_flag == 1:
-            self.send(save_dir, image)
-
-    def send(self, save_dir, image):
-        now = datetime.now()
-        now.isoformat()
-
-        today = datetime.now()
-        save_path = pathlib.Path(os.getcwd()) / save_dir / 'detected' / str(today.year) / str(today.month) / str(today.day)
-        save_path.mkdir(parents=True, exist_ok=True)
-
-        full_path = save_path / '{0}-{1}-{2}-{3}.jpg'.format(today.hour, today.minute, today.second, today.microsecond)
-
-        dst = cv2.resize(image, dsize=(320, 240), interpolation=cv2.INTER_AREA)
-        cv2.imwrite(str(full_path), dst)
-
-        # 인증이 필요한 요청에 아래의 headers를 붙임
-        headers = {'Authorization': 'JWT ' + self.token, 'Accept': 'application/json'}
-
-        # Post Create
-        data = {
-            'author': self.author,
-            'title': self.title,
-            'text': self.text,
-            'created_date': now.isoformat(),
-            'published_date': now.isoformat()
-        }
-        
-        with open(full_path, 'rb') as f:
-            file = {'image': f}
-            res = requests.post(self.HOST + '/api_root/Post/', data=data, files=file, headers=headers)
-        print(res)
+    def send(self, targets, crop):
+        targets = dict(sorted(targets.items()))
+        title = ", ".join(f"{k} {v}" for k, v in targets.items()) or "empty"
+        text = f"감지: {title}"
+        h, w = crop.shape[:2]                               # 3.3절 E-8
+        if w > 640:
+            crop = cv2.resize(crop, (640, round(h * 640 / w)), interpolation=cv2.INTER_AREA)
+        jpg = cv2.imencode(".jpg", crop)[1].tobytes()
+        res = requests.post(self.host + "/api_root/Post/",
+                            data={"title": title, "text": text,
+                                  "targets": json.dumps(targets, ensure_ascii=False)},
+                            files={"image": ("detected.jpg", jpg, "image/jpeg")},
+                            headers=self.headers)
+        print(f"[edge] {title} -> {res.status_code}")
