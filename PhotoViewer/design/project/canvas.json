@@ -1,0 +1,41 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-28T09:00:00Z"},
+  "title": "정리정돈 앱 화면 구성도",
+  "launch": {"view": "canvas", "page": "educator"},
+  "pages": [
+    {"id": "educator", "name": "교육자"},
+    {"id": "child", "name": "아이"}
+  ],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "page": "educator", "title": "1 로그인 · A1", "is_interactive": true},
+    "edu-push.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "page": "educator", "title": "2 기기 알림(앱 닫힘) · A6", "is_interactive": true},
+    "edu-board.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "page": "educator", "title": "3 미션 보드 + 알림 카드 · A9 A3 A7", "is_interactive": true},
+    "edu-detail.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "page": "educator", "title": "4 미션 상세(할 일) · A4 A10", "is_interactive": true},
+    "edu-detail-done.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "page": "educator", "title": "5 미션 상세(완료) · A4", "is_interactive": true},
+    "kid-login.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "page": "child", "title": "1 로그인 · A1", "is_interactive": true},
+    "kid-board.dc.html": {"x": 470, "y": 0, "w": 390, "h": 844, "page": "child", "title": "2 미션 보드(할 일) · A9 A3", "is_interactive": true},
+    "kid-detail.dc.html": {"x": 940, "y": 0, "w": 390, "h": 844, "page": "child", "title": "3 미션 상세 · A4", "is_interactive": true},
+    "kid-camera.dc.html": {"x": 1410, "y": 0, "w": 390, "h": 844, "page": "child", "title": "4 인증 카메라(부족) · A8", "is_interactive": true},
+    "kid-stamp.dc.html": {"x": 1880, "y": 0, "w": 390, "h": 844, "page": "child", "title": "5 스탬프 획득(일치) · A8", "is_interactive": true},
+    "kid-board-done.dc.html": {"x": 2350, "y": 0, "w": 390, "h": 844, "page": "child", "title": "6 미션 보드(완료 탭) · A9 A3", "is_interactive": true}
+  },
+  "order": [
+    "Main.dc.html",
+    "edu-push.dc.html",
+    "edu-board.dc.html",
+    "edu-detail.dc.html",
+    "edu-detail-done.dc.html",
+    "kid-login.dc.html",
+    "kid-board.dc.html",
+    "kid-detail.dc.html",
+    "kid-camera.dc.html",
+    "kid-stamp.dc.html",
+    "kid-board-done.dc.html"
+  ],
+  "notes": {
+    "eduTitle": {"x": 0, "y": -300, "text": "교육자 화면 (role = educator)", "kind": "title1", "maxW": 2270, "page": "educator"},
+    "kidTitle": {"x": 0, "y": -300, "text": "아이 화면 (role = child)", "kind": "title1", "maxW": 2740, "page": "child"}
+  },
+  "designSystems": []
+}

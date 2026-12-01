@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아이 미션 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B8327C}a:hover{color:#8E2460}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 14px; background: #F4F6F8; color: #1B2430; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;">
+  <a href="kid-board.dc.html" style="align-self: flex-start; height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 10px; color: #1B2430; text-decoration: none; font-size: 15px;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    미션 보드
+  </a>
+  <div style="height: 240px; border-radius: 12px; background: #E3E8EE; border: 1px dashed #9AA6B4; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #48535F;">미션 사진(정리 전)</div>
+  <h1 style="margin: 0; font-size: 24px; font-weight: 700;">book 2, cup 1</h1>
+  <div style="display: flex; gap: 8px; align-items: center; font-size: 14px;">
+    <span style="padding: 2px 10px; border-radius: 6px; background: #FBEDD6; color: #8A520A; font-weight: 700;">정리 필요</span>
+    <span style="color: #48535F;">11-16 10:25</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: #FFFFFF;">
+    <span style="font-size: 13px; color: #48535F;">정리 대상</span>
+    <span style="font-size: 18px; font-weight: 700;">책 2개, 컵 1개</span>
+  </div>
+  <div style="flex-grow: 1;"></div>
+  <a href="kid-camera.dc.html" style="height: 56px; border-radius: 12px; background: #B8327C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 700; text-decoration: none;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+    정리 완료 인증
+  </a>
+  <p style="margin: 0; font-size: 13px; color: #48535F; line-height: 1.6;">물건을 모은 뒤 누르면 후면 카메라가 열립니다. 아이에게는 "미션 취소"가 보이지 않습니다.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아이 스탬프 획득</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B8327C}a:hover{color:#8E2460}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #20262E; color: #FFFFFF; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;">
+  <div style="display: flex; flex-direction: column; gap: 4px; padding: 28px 20px 16px; background: rgba(0, 0, 0, 0.6);">
+    <span style="font-size: 26px; font-weight: 700; letter-spacing: 0.5px;">책 2/2, 컵 1/1</span>
+    <span style="font-size: 15px; color: #E4E9EF;">확인했어요</span>
+  </div>
+  <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 24px;">
+    <div style="width: 100%; height: 100%; border: 1px dashed #5D6A79; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #B9C3CE;">후면 카메라 미리보기</div>
+  </div>
+  <div style="display: flex; justify-content: center; padding: 8px 20px 36px;">
+    <span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 50%; border: 4px solid #5D6A79; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #5D6A79; font-size: 14px; font-weight: 700;">찍기</span>
+  </div>
+
+  <div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 28px; box-sizing: border-box;">
+    <div role="dialog" aria-label="스탬프 획득" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 22px 22px; border-radius: 18px; background: #FFFFFF; color: #1B2430;">
+      <div style="width: 84px; height: 84px; border-radius: 50%; border: 4px solid #B8327C; display: flex; align-items: center; justify-content: center; color: #B8327C;">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      </div>
+      <p style="margin: 0; font-size: 20px; font-weight: 700; text-align: center; line-height: 1.4;">정리 완료!<br>스탬프 1개를 받았어요</p>
+      <a href="kid-board-done.dc.html" style="align-self: stretch; height: 48px; border-radius: 12px; background: #B8327C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; text-decoration: none;">확인</a>
+      <span style="font-size: 12px; color: #48535F; text-align: center;">확인을 누르면 미션 상세로 돌아가 "정리 완료"로 바뀝니다</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

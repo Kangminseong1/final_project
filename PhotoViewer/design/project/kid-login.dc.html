@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아이 로그인</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B8327C}a:hover{color:#8E2460}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 120px 28px 40px; display: flex; flex-direction: column; gap: 20px; background: #F4F6F8; color: #1B2430; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;">
+  <div style="display: flex; flex-direction: column; gap: 6px; align-items: center; padding-bottom: 24px;">
+    <div style="width: 64px; height: 64px; border-radius: 16px; background: #B8327C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700;">정</div>
+    <h1 style="margin: 0; font-size: 26px; font-weight: 700;">정리정돈 스탬프</h1>
+    <p style="margin: 0; font-size: 14px; color: #5D6A79;">교육자와 아이가 같은 앱으로 로그인합니다</p>
+  </div>
+  <label for="kidId" style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500;">아이디
+    <input id="kidId" type="text" placeholder="아이디" style="height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #C9D2DC; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 16px;">
+  </label>
+  <label for="kidPw" style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500;">비밀번호
+    <input id="kidPw" type="password" placeholder="비밀번호" style="height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #C9D2DC; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 16px;">
+  </label>
+  <a href="kid-board.dc.html" style="height: 52px; border-radius: 12px; background: #1B2430; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; text-decoration: none; margin-top: 8px;">로그인</a>
+  <div style="flex-grow: 1;"></div>
+  <p style="margin: 0; font-size: 13px; color: #5D6A79; line-height: 1.6;">로그인 화면은 교육자와 같습니다. 보드가 역할(child)을 확인하면 알림 서비스는 시작하지 않습니다. 한 기기를 함께 쓰면 교육자가 먼저 로그아웃합니다.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아이 미션 보드 완료 탭</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B8327C}a:hover{color:#8E2460}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 12px; background: #F4F6F8; color: #1B2430; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;">
+  <div style="display: flex; justify-content: space-between; gap: 8px;">
+    <button type="button" style="height: 44px; padding: 0 16px; border: 1px solid #C9D2DC; border-radius: 10px; background: #FFFFFF; color: #1B2430; font: inherit; font-size: 14px;">새로고침</button>
+    <a href="kid-login.dc.html" style="height: 44px; padding: 0 16px; border: 1px solid #C9D2DC; border-radius: 10px; background: #FFFFFF; color: #1B2430; font-size: 14px; display: flex; align-items: center; text-decoration: none;">로그아웃</a>
+  </div>
+  <div style="padding: 12px 14px; border-radius: 10px; background: #FFFFFF; font-size: 15px; font-weight: 500;">남은 미션 0건 · 오늘 스탬프 1개 · 누적 1개</div>
+  <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid #C9D2DC;">
+    <a href="kid-board.dc.html" role="tab" aria-selected="false" style="height: 44px; border-bottom: 3px solid transparent; color: #48535F; font-size: 15px; display: flex; align-items: center; justify-content: center; text-decoration: none;">할 일</a>
+    <button type="button" role="tab" aria-selected="true" style="height: 44px; border: none; border-bottom: 3px solid #1B2430; background: transparent; color: #1B2430; font: inherit; font-size: 15px; font-weight: 700;">완료</button>
+  </div>
+  <div style="display: flex; gap: 8px;">
+    <label for="kidSearchDone" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">제목 검색</label>
+    <input id="kidSearchDone" type="search" placeholder="제목 검색" style="flex-grow: 1; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #C9D2DC; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; min-width: 0;">
+    <button type="button" style="height: 44px; padding: 0 16px; border: 1px solid #C9D2DC; border-radius: 10px; background: #FFFFFF; color: #1B2430; font: inherit; font-size: 14px;">검색</button>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: #FFFFFF; border: 1px solid #C9D2DC;">
+    <div style="height: 150px; border-radius: 8px; background: #E3E8EE; border: 1px dashed #9AA6B4; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #48535F;">미션 사진(썸네일)</div>
+    <span style="font-size: 17px; font-weight: 700;">book 2, cup 1</span>
+    <span style="display: flex; gap: 8px; align-items: center; font-size: 13px;"><span style="padding: 1px 8px; border-radius: 6px; background: #DDF2E4; color: #1F6B3F; font-weight: 700;">정리 완료</span><span style="color: #48535F;">11-16 10:25</span></span>
+  </div>
+  <div style="flex-grow: 1;"></div>
+  <p style="margin: 0; font-size: 13px; color: #48535F; line-height: 1.6;">보드로 돌아오면 요약과 목록을 다시 불러옵니다. 완료한 미션은 완료 탭으로 옮겨지고 스탬프가 늘어납니다.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
