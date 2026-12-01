@@ -557,6 +557,7 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 2차(A8·A10, 상세의 인증·취소 버튼, 후면 카메라·셔터, `Labels.progress`)는 만들지 않았다. `SITE_URL` 기본값은 에뮬레이터 로컬 `http://10.0.2.2:8000`이고 배포 주소는 주석으로 남겼다.
 
 - **1단계 (기반·로그인·기존 기능 정리)**: 1차 구현에서 반영함. `Session`, `Background`, `ApiClient`(A1·A3·A4·A9·이미지), `LoginActivity`, 매니페스트·`network_security_config.xml` 정리, 7.3의 파일 6개 삭제. `MainActivity`·`DetailActivity`의 고정 토큰과 `AsyncTask`를 걷어냈고, 상세의 수정·삭제와 카메라 게이트, `CameraActivity`의 `/frame/` 반복 전송을 없앴다(카메라는 미리보기만 남고 어느 화면에서도 열지 않는다).
+- **2단계 (미션 보드·상세 표시)**: 1차 구현에서 반영함. `Labels`(한글 12종, 정리 대상, 상태 문구·배지, 시각), `PostItem.fromJson`, 보드의 새로고침·로그아웃, 요약 배너(A9, `role` 저장), `할 일`/`완료` 탭, 상태 배지, 검색, 어댑터 한 번 생성, 썸네일 `inSampleSize=2`·URL 캐시. 상세는 A4로 배지·날짜·정리 대상·완료 시각. 앱 이름 "정리정돈 스탬프". `PostItem`은 목록에 쓰는 필드만 두었다(상세는 A4 응답을 바로 쓴다). 배지 모양은 `themes.xml`의 `Badge` 스타일 하나로 묶었다.
 
 ---
 
