@@ -52,6 +52,19 @@ final class ApiClient {
         return new JSONObject(get(ApiConfig.SUMMARY_URL));
     }
 
+    /** A6. 알림이 없으면 [], 있으면 1건. */
+    JSONArray getAlerts() throws IOException, JSONException {
+        return new JSONArray(get(ApiConfig.ALERT_URL));
+    }
+
+    /** A7. 내용 없는 POST. */
+    JSONObject createMission() throws IOException, JSONException {
+        HttpURLConnection conn = open(ApiConfig.MISSION_URL, "POST", true);
+        conn.setDoOutput(true);
+        conn.getOutputStream().close();
+        return new JSONObject(readBody(conn));
+    }
+
     /** 사진. sampleSize는 inSampleSize로 쓴다. */
     Bitmap getBitmap(String url, int sampleSize) throws IOException {
         url = url.replace("127.0.0.1", "10.0.2.2").replace("localhost", "10.0.2.2");
