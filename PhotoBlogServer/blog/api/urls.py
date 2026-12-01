@@ -1,8 +1,14 @@
+from django.urls import path
 from rest_framework import routers
 
-from . import posts
+from . import board, missions, posts
 
 router = routers.SimpleRouter()
 router.register('Post', posts.PostViewSet, basename='post')     # A2·A3·A4
 
-urlpatterns = router.urls
+urlpatterns = [
+    path('alert/', board.alert, name='alert'),                   # A6
+    path('summary/', board.summary, name='summary'),             # A9
+    path('mission/', missions.mission_create, name='mission'),   # A7
+    *router.urls,
+]
