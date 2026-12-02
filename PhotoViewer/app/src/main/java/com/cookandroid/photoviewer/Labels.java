@@ -32,19 +32,33 @@ final class Labels {
 
     /** {"book":2,"cup":1} → "책 2개, 컵 1개" (키 알파벳순). */
     static String targets(JSONObject targets) {
-        List<String> keys = new ArrayList<>();
-        for (Iterator<String> it = targets.keys(); it.hasNext(); ) {
-            keys.add(it.next());
-        }
+        List<String> keys = sortedKeys(targets);
         if (keys.isEmpty()) {
             return "없음";
         }
-        Collections.sort(keys);
         List<String> parts = new ArrayList<>();
         for (String key : keys) {
             parts.add(name(key) + " " + targets.optInt(key) + "개");
         }
         return String.join(", ", parts);
+    }
+
+    /** A8 응답 → "책 2/2, 컵 0/1" (targets 키 알파벳순, 값은 응답 그대로). */
+    static String progress(JSONObject detected, JSONObject targets) {
+        List<String> parts = new ArrayList<>();
+        for (String key : sortedKeys(targets)) {
+            parts.add(name(key) + " " + detected.optInt(key) + "/" + targets.optInt(key));
+        }
+        return String.join(", ", parts);
+    }
+
+    private static List<String> sortedKeys(JSONObject obj) {
+        List<String> keys = new ArrayList<>();
+        for (Iterator<String> it = obj.keys(); it.hasNext(); ) {
+            keys.add(it.next());
+        }
+        Collections.sort(keys);
+        return keys;
     }
 
     static String status(String status) {

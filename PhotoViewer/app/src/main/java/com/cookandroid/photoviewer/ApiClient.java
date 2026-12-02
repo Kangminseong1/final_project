@@ -62,6 +62,22 @@ final class ApiClient {
         return emptyPost(ApiConfig.MISSION_URL);
     }
 
+    /** A8. multipart 필드 image 하나(photo.jpg). */
+    JSONObject complete(int id, byte[] jpeg) throws IOException, JSONException {
+        String boundary = "PhotoViewer" + System.currentTimeMillis();
+        HttpURLConnection conn = open(ApiConfig.completeUrl(id), "POST", true);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+        try (OutputStream out = conn.getOutputStream()) {
+            out.write(("--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"image\"; filename=\"photo.jpg\"\r\n"
+                    + "Content-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            out.write(jpeg);
+            out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+        return new JSONObject(readBody(conn));
+    }
+
     /** A10. 내용 없는 POST. */
     JSONObject cancelMission(int id) throws IOException, JSONException {
         return emptyPost(ApiConfig.cancelUrl(id));

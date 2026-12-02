@@ -563,6 +563,7 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 ### 10.2 2차 구현 기록 (시나리오 B·C·D: 인증 → 완료·스탬프, 미션 취소)
 
 - **1단계 (상세 버튼: 정리 완료 인증·미션 취소)**: 2차 구현에서 반영함. `activity_detail.xml`에 `btnVerify`·`btnCancel`(처음엔 숨김). `DetailActivity`는 A4 응답이 `todo`일 때 아이에게 "정리 완료 인증", 교육자에게 "미션 취소"만 보이고 `done`이면 둘 다 숨긴다. "정리 완료 인증"은 `registerForActivityResult`로 `CameraActivity`(`id`, `reward_points`, `targets` JSON 문자열)를 열고 `RESULT_OK`면 A4로 다시 그린다. "미션 취소"는 확인 창 → A10 → 토스트 "미션을 취소했어요" → `finish()`. `ApiClient.cancelMission`(A7과 같은 본문 없는 POST를 `emptyPost` 하나로 묶음), `ApiConfig.cancelUrl`.
+- **2단계 (인증 카메라: 후면·셔터·A8)**: 2차 구현에서 반영함. `CameraActivity`는 후면 카메라, 반투명 띠의 큰 `statusText`와 작은 `hintText`, 72dp 원형 `btnShutter` "찍기". 셔터는 카메라가 묶인 뒤에 켜지고 요청 중에는 꺼진다. 누르면 `previewView.getBitmap()` 한 장을 긴 변 640px·JPEG 85로 만들어 A8에 `image`(`photo.jpg`) 하나로 보낸다. 부족하면 `Labels.progress`로 "책 2/2, 컵 0/1"을 보이고 셔터를 다시 켜고, 일치하면 취소 불가 대화상자 "정리 완료! 스탬프 %d개를 받았어요" → "확인" → `RESULT_OK`로 닫는다. `ApiClient.complete`(multipart, 토큰), `ApiConfig.completeUrl`·`PHOTO_MAX_SIDE`·`PHOTO_JPEG_QUALITY`, `Labels.progress`(정리 대상과 키 정렬을 `sortedKeys`로 같이 씀). 요청이 실패하면 토스트만 띄우고 셔터는 꺼진 채로 남는다(예외 처리 생략, 뒤로 가서 다시 열면 된다).
 
 ---
 
