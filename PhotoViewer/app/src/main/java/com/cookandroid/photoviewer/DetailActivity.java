@@ -1,54 +1,23 @@
 package com.cookandroid.photoviewer;
 
-import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-
+/** 미션 상세: 사진, 제목, 상태 배지, 날짜, 정리 대상, 완료 시각. */
 public class DetailActivity extends AppCompatActivity {
 
     ImageView imageDetail;
     TextView titleView;
-    TextView bodyView;
+    TextView badgeView;
+    TextView dateView;
+    TextView targetsView;
+    TextView completedView;
+    ApiClient api;
     int postId;
-
-    ActivityResultLauncher<Intent> openEdit =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    titleView.setText(result.getData().getStringExtra("title"));
-                    bodyView.setText(result.getData().getStringExtra("text"));
-                    setResult(RESULT_OK);
-                }
-            });
-
-    ActivityResultLauncher<Intent> verifyEdit =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    openEditScreen();
-                }
-            });
-
-    ActivityResultLauncher<Intent> verifyDelete =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    new DeletePost().execute(ApiConfig.POST_URL + postId + "/");
-                }
-            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,97 +25,31 @@ public class DetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_detail);
         imageDetail = findViewById(R.id.imageDetail);
         titleView = findViewById(R.id.textDetailTitle);
-        TextView dateView = findViewById(R.id.textDetailDate);
-        bodyView = findViewById(R.id.textDetailBody);
-
-        Intent intent = getIntent();
-        postId = intent.getIntExtra("id", -1);
-        titleView.setText(intent.getStringExtra("title"));
-        dateView.setText(intent.getStringExtra("date"));
-        bodyView.setText(intent.getStringExtra("text"));
-        new LoadImage().execute(intent.getStringExtra("imageUrl"));
+        badgeView = findViewById(R.id.textDetailBadge);
+        dateView = findViewById(R.id.textDetailDate);
+        targetsView = findViewById(R.id.textTargets);
+        completedView = findViewById(R.id.textCompleted);
+        api = new ApiClient(this);
+        postId = getIntent().getIntExtra("id", -1);
+        loadPost();
     }
 
-    public void onClickEdit(View v) {
-        verifyEdit.launch(cameraIntent());
-    }
-
-    public void onClickDelete(View v) {
-        new AlertDialog.Builder(this)
-                .setMessage("이 게시물을 삭제할까요?")
-                .setPositiveButton("삭제", (dialog, which) -> verifyDelete.launch(cameraIntent()))
-                .setNegativeButton("취소", null)
-                .show();
-    }
-
-    private Intent cameraIntent() {
-        Intent intent = new Intent(this, CameraActivity.class);
-        intent.putExtra("id", postId);
-        return intent;
-    }
-
-    private void openEditScreen() {
-        Intent intent = new Intent(this, EditActivity.class);
-        intent.putExtra("id", postId);
-        intent.putExtra("title", titleView.getText().toString());
-        intent.putExtra("text", bodyView.getText().toString());
-        openEdit.launch(intent);
-    }
-
-    private class DeletePost extends AsyncTask<String, Void, Integer> {
-        @Override
-        protected Integer doInBackground(String... urls) {
-            try {
-                String token = "bf46b8f9337d1d27b4ef2511514c798be1a954b8";
-                HttpURLConnection conn = (HttpURLConnection) new URL(urls[0]).openConnection();
-                conn.setRequestProperty("Authorization", "Token " + token);
-                conn.setRequestMethod("DELETE");
-                conn.setConnectTimeout(3000);
-                conn.setReadTimeout(3000);
-                int responseCode = conn.getResponseCode();
-                conn.disconnect();
-                return responseCode;
-            } catch (IOException e) {
-                e.printStackTrace();
-                return -1;
-            }
-        }
-
-        @Override
-        protected void onPostExecute(Integer responseCode) {
-            if (responseCode == HttpURLConnection.HTTP_NO_CONTENT) {
-                Toast.makeText(getApplicationContext(), "삭제되었습니다", Toast.LENGTH_SHORT).show();
-                setResult(RESULT_OK);
-                finish();
+    /** A4로 받아 화면 전체를 그린다. */
+    private void loadPost() {
+        Background.run(this, () -> api.getPost(postId), post -> {
+            String status = post.getString("status");
+            titleView.setText(post.getString("title"));
+            Labels.bindBadge(badgeView, status);
+            dateView.setText(Labels.time(post.getString("published_date")));
+            targetsView.setText(Labels.targets(post.getJSONObject("targets")));
+            if ("done".equals(status) && !post.isNull("completed_date")) {
+                completedView.setText("완료 " + Labels.time(post.getString("completed_date")));
+                completedView.setVisibility(View.VISIBLE);
             } else {
-                Toast.makeText(getApplicationContext(), "삭제 실패 (코드: " + responseCode + ")", Toast.LENGTH_LONG).show();
+                completedView.setVisibility(View.GONE);
             }
-        }
-    }
-
-    private class LoadImage extends AsyncTask<String, Void, Bitmap> {
-        @Override
-        protected Bitmap doInBackground(String... urls) {
-            try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(urls[0]).openConnection();
-                conn.setConnectTimeout(3000);
-                conn.setReadTimeout(3000);
-                InputStream is = conn.getInputStream();
-                Bitmap bitmap = BitmapFactory.decodeStream(is);
-                is.close();
-                conn.disconnect();
-                return bitmap;
-            } catch (IOException e) {
-                e.printStackTrace();
-                return null;
-            }
-        }
-
-        @Override
-        protected void onPostExecute(Bitmap bitmap) {
-            if (bitmap != null) {
-                imageDetail.setImageBitmap(bitmap);
-            }
-        }
+            String imageUrl = post.getString("image");
+            Background.run(this, () -> api.getBitmap(imageUrl, 1), imageDetail::setImageBitmap);
+        });
     }
 }

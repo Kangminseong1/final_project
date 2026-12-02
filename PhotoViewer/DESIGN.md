@@ -443,7 +443,7 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 
 - 의존성은 `constraintlayout`과 테스트 3종만 뺀다(7.2). 새로 넣는 것은 없다. `TabLayout`·`MaterialCardView`는 이미 있는 `material`, `ListenableFuture`는 CameraX가 가져오는 의존성으로 충분하다. `activity`는 `appcompat`이 끌어오지만 `registerForActivityResult`를 직접 쓰므로 명시해 둔다.
 - 구현을 시작하기 전에 `.\gradlew.bat clean`으로 예전 빌드 산출물(`app/build/` 약 43MB, `build/`)을 지운다. 소스가 아니고 `.gitignore` 대상이다. 초기 정리에서 삭제함.
-- 남은 삭제 대상(`PostActivity`·`EditActivity`와 레이아웃, `backup_rules.xml`·`data_extraction_rules.xml`)은 매니페스트와 다른 코드가 참조해 지금 지우면 빌드가 깨진다. 구현 단계에서 7.2의 수정과 함께 지운다.
+- 남은 삭제 대상(`PostActivity`·`EditActivity`와 레이아웃, `backup_rules.xml`·`data_extraction_rules.xml`)은 1차 구현 1단계에서 7.2의 수정과 함께 지웠다(10.1).
 
 ---
 
@@ -551,6 +551,14 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 5. `CameraActivity`
 6. 알림: `AlertNotifier`, `AlertState`, `AlertService`와 매니페스트 선언, 보드의 알림 카드, 미션 생성
 7. 시나리오 A(교육자로 로그인 → 앱을 닫고 푸시 알림 확인) → (로그아웃) → B → C → D 순서로 에뮬레이터에서 확인(`.\gradlew.bat assembleDebug`)
+
+### 10.1 1차 구현 기록 (시나리오 A: 감지 → 알림 → 미션 생성)
+
+2차(A8·A10, 상세의 인증·취소 버튼, 후면 카메라·셔터, `Labels.progress`)는 만들지 않았다. `SITE_URL` 기본값은 에뮬레이터 로컬 `http://10.0.2.2:8000`이고 배포 주소는 주석으로 남겼다.
+
+- **1단계 (기반·로그인·기존 기능 정리)**: 1차 구현에서 반영함. `Session`, `Background`, `ApiClient`(A1·A3·A4·A9·이미지), `LoginActivity`, 매니페스트·`network_security_config.xml` 정리, 7.3의 파일 6개 삭제. `MainActivity`·`DetailActivity`의 고정 토큰과 `AsyncTask`를 걷어냈고, 상세의 수정·삭제와 카메라 게이트, `CameraActivity`의 `/frame/` 반복 전송을 없앴다(카메라는 미리보기만 남고 어느 화면에서도 열지 않는다).
+- **2단계 (미션 보드·상세 표시)**: 1차 구현에서 반영함. `Labels`(한글 12종, 정리 대상, 상태 문구·배지, 시각), `PostItem.fromJson`, 보드의 새로고침·로그아웃, 요약 배너(A9, `role` 저장), `할 일`/`완료` 탭, 상태 배지, 검색, 어댑터 한 번 생성, 썸네일 `inSampleSize=2`·URL 캐시. 상세는 A4로 배지·날짜·정리 대상·완료 시각. 앱 이름 "정리정돈 스탬프". `PostItem`은 목록에 쓰는 필드만 두었다(상세는 A4 응답을 바로 쓴다). 배지 모양은 `themes.xml`의 `Badge` 스타일 하나로 묶었다.
+- **3단계 (알림·미션 생성)**: 1차 구현에서 반영함. `AlertItem`, `AlertState`, `AlertNotifier`(채널 2개, 푸시·상시 알림), `AlertService`(포그라운드 `specialUse`, 30초 A6, "없음 → 있음"이면 푸시, `ACTION_POLL_NOW`, 감지 시각이 같으면 사진 재사용), 매니페스트 권한 3개·서비스 선언, `ApiClient`에 A6·A7. 보드는 알림 카드와 "미션 생성"(A7 → 카드·푸시 알림 지움, `AlertState.clear()`, `할 일` 탭 갱신), A9 `role`로 서비스 시작·멈춤, 처음 교육자로 확인될 때 알림 권한 요청, 로그아웃 때 서비스 멈춤·`cancelAll()`·`AlertState.clear()`. 보드는 서비스를 언제나 `ACTION_POLL_NOW`로 시작하므로, 서비스는 시작 직후 그 요청으로 한 번 조회하고 이후 30초마다 조회한다.
 
 ---
 
