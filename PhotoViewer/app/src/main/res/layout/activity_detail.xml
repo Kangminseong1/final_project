@@ -62,5 +62,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/btnVerify"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="정리 완료 인증"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnCancel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="미션 취소"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

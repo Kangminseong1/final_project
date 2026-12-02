@@ -10,8 +10,12 @@ public final class ApiConfig {
     public static final String MISSION_URL = SITE_URL + "/api_root/mission/";
     public static final int TIMEOUT_MS = 10_000;
     public static final int ALERT_INTERVAL_MS = 30_000;
+    public static final int PHOTO_MAX_SIDE = 640;
+    public static final int PHOTO_JPEG_QUALITY = 85;
 
     static String postUrl(int id) { return POST_URL + id + "/"; }
+    static String completeUrl(int id) { return POST_URL + id + "/complete/"; }
+    static String cancelUrl(int id) { return POST_URL + id + "/cancel/"; }
 
     private ApiConfig() {}
 }
