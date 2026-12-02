@@ -12,8 +12,8 @@ flowchart LR
 
     subgraph EDGE["Edge System (YOLOv5)"]
         direction TB
-        DET["detect.py<br/>yolov5s.pt로 COCO 80종 검출<br/>종류별 개수 집계"]
-        CD["ChangeDetection<br/>사람이 떠나고 10초 뒤<br/>감시 영역 안 허용 목록만 집계<br/>구성이 바뀔 때만 게시"]
+        DET["detect.py<br/>yolov5s.pt로 COCO 80종 검출<br/>검출 결과와 원본 프레임 전달"]
+        CD["ChangeDetection<br/>사람이 떠나고 10초 뒤<br/>감시 영역 안 허용 목록을 종류별로 집계<br/>구성이 바뀔 때만 게시"]
         DET --> CD
     end
 

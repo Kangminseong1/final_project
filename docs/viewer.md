@@ -1,131 +1,95 @@
-# PhotoViewer (클라이언트 파트) 기능 및 구성 정리
+# PhotoViewer (앱 파트) 현재 구성
 
-## 1. 역할 및 개요
+정리정돈 습관 게임의 Android 앱이다. 요구조건 C-1 ~ C-8을 구현한 코드(`main`의 2차 반영 시점)를 설명한다. 설계 근거는 [PhotoViewer/DESIGN.md](../PhotoViewer/DESIGN.md)에 있다.
 
-`PhotoViewer`는 **`PhotoBlogServer`와 HTTP/REST 통신을 수행하는 Android 네이티브 클라이언트 애플리케이션**입니다.
+## 1. 역할
 
-- **게시물 동기화 및 조회**: 서버에 등록된 침입/감지 게시물 목록 및 이미지를 다운로드해 목록과 상세 화면으로 표시하고, 제목 기준 로컬 검색 필터링 제공
-- **새 이미지 게시**: Android 갤러리(Photo Picker)에서 이미지를 선택해 제목·내용과 함께 서버에 `multipart/form-data`로 업로드
-- **카메라 객체 일치 기반 수정·삭제 인증**: 게시물을 수정하거나 삭제하기 전, `CameraX` 전면 카메라 프리뷰에서 3초 주기로 프레임을 캡처해 서버(`POST /frame/`)로 전송하고 게시물 객체와 일치할 때만 수정/삭제를 허용
+- 교육자와 아이가 같은 앱을 쓰고, 로그인한 계정의 역할(A9의 `role`)로 화면이 나뉜다.
+- **교육자**: 앱을 닫아도 30초마다 알림을 확인해 푸시 알림을 받고, 알림 카드에서 미션을 만들고, 진행 중인 미션을 취소한다.
+- **아이**: 미션 보드에서 할 일을 보고, 후면 카메라로 사진 한 장을 찍어 정리 완료를 인증한다.
+- 판정은 서버가 한다. 앱은 사진을 보내고 결과를 표시하기만 한다.
 
----
+## 2. 기술 스택과 설정
 
-## 2. 기술 스택 및 빌드 환경
+- Java 11, `minSdk 33`, `targetSdk 36`, AGP `9.0.1` ([app/build.gradle.kts](../PhotoViewer/app/build.gradle.kts))
+- 의존성: `appcompat`, `material`(TabLayout, MaterialCardView), `activity`, `recyclerview`, CameraX(`camera2`, `lifecycle`, `view`) ([libs.versions.toml](../PhotoViewer/gradle/libs.versions.toml))
+- 네트워크: `HttpURLConnection` + `org.json`. `AsyncTask`는 쓰지 않는다
+- [AndroidManifest.xml](../PhotoViewer/app/src/main/AndroidManifest.xml)
+  - 권한: `INTERNET`, `CAMERA`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`
+  - LAUNCHER는 `LoginActivity`, `MainActivity`는 `singleTop`
+  - `AlertService`는 `foregroundServiceType="specialUse"`
+  - `allowBackup="false"`: 저장한 토큰이 백업으로 기기 밖에 복사되지 않게 한다
+- [network_security_config.xml](../PhotoViewer/app/src/main/res/xml/network_security_config.xml): 평문 HTTP는 에뮬레이터의 로컬 서버(`10.0.2.2`)만 허용한다
+- [ApiConfig.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/ApiConfig.java)
+  - `SITE_URL`: 지금은 `http://10.0.2.2:8000`(에뮬레이터 + 로컬 서버). 배포 서버 주소는 주석으로 두고 바꿔 쓴다
+  - `ALERT_INTERVAL_MS = 30_000`, `TIMEOUT_MS = 10_000`, `PHOTO_MAX_SIDE = 640`, `PHOTO_JPEG_QUALITY = 85`
 
-- **언어 / Java 버전**: Java (`JavaVersion.VERSION_11`) ([app/build.gradle.kts](../PhotoViewer/app/build.gradle.kts))
-- **Android SDK / 빌드 설정**:
-  - `applicationId`: `"com.cookandroid.photoviewer"`
-  - `minSdk = 33`, `targetSdk = 36`, `compileSdk = 36`, AGP `9.0.1`
-- **주요 의존성 라이브러리** ([libs.versions.toml](../PhotoViewer/gradle/libs.versions.toml), [app/build.gradle.kts](../PhotoViewer/app/build.gradle.kts)):
-  - AndroidX UI: `appcompat` (`1.8.0`), `material` (`1.14.0`), `activity` (`1.13.0`), `constraintlayout` (`2.2.2`), `recyclerview` (`1.4.0`)
-  - CameraX: `camera-camera2`, `camera-lifecycle`, `camera-view` (`1.4.2`)
-- **네트워크 및 비동기 처리**:
-  - 표준 `java.net.HttpURLConnection` 기반 REST API 요청 (`GET`, `POST`, `PATCH`, `DELETE`)
-  - `android.os.AsyncTask`를 통한 백그라운드 네트워크/이미지 디코딩 처리
-  - `org.json` (`JSONArray`, `JSONObject`) 기반 JSON 파싱 및 생성
-  - 토큰 인증: `Authorization: Token bf46b8f9337d1d27b4ef2511514c798be1a954b8` 헤더 사용 (`MainActivity`, `PostActivity`, `DetailActivity`, `EditActivity`)
-- **권한 및 네트워크 보안 설정** ([AndroidManifest.xml](../PhotoViewer/app/src/main/AndroidManifest.xml), [network_security_config.xml](../PhotoViewer/app/src/main/res/xml/network_security_config.xml)):
-  - 선언 권한: `INTERNET`, `WRITE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`, `CAMERA`
-  - `network_security_config.xml`에서 `cleartextTrafficPermitted="true"`로 설정하여 로컬 HTTP(`http://10.0.2.2:8000` 등) 평문 통신 허용
+## 3. 클래스 구성 (`app/src/main/java/com/cookandroid/photoviewer/`)
 
----
+| 구분 | 클래스 | 하는 일 |
+| :--- | :--- | :--- |
+| 화면 | `LoginActivity` | 아이디·비밀번호로 A1. 저장된 토큰이 있으면 바로 보드로 간다 |
+| 화면 | `MainActivity` | 미션 보드: 새로고침·로그아웃, 요약 배너, 알림 카드, `할 일`/`완료` 탭, 제목 검색, 미션 목록 |
+| 화면 | `DetailActivity` | 미션 상세: 사진, 제목, 상태 배지, 날짜, 정리 대상, 완료 시각, 역할별 버튼 |
+| 화면 | `CameraActivity` | 인증 카메라: 후면 미리보기, 셔터, 결과 표시, 스탬프 대화상자 |
+| 알림 | `AlertService` | 포그라운드 서비스. 30초마다(또는 "지금 조회" 요청 때) A6을 부른다 |
+| 알림 | `AlertState` | 서비스와 보드가 나눠 쓰는 마지막 알림(`latest`)과 "직전에 알림이 있었는지"(`hadAlert`) |
+| 알림 | `AlertNotifier` | 알림 채널 두 개, 푸시 알림 표시·삭제, 서비스 상시 알림 |
+| 공통 | `ApiClient` | A1, A3, A4, A6 ~ A10 요청. A1을 뺀 모든 요청(사진 내려받기 포함)에 `Authorization: Token` |
+| 공통 | `Background` | 스레드 풀에서 요청하고 결과를 메인 스레드로 넘긴다. 실패하면 토스트 |
+| 공통 | `Session` | `SharedPreferences`에 토큰과 역할 저장·삭제 |
+| 공통 | `Labels` | 기본 12종의 한글 종류명, "책 2개, 컵 1개"·"책 2/2, 컵 0/1" 문구, 상태 배지, 시각 표시(`MM-dd HH:mm`, 서울 시간) |
+| 모델 | `PostItem`, `AlertItem` | Post 한 건, 알림 한 건 |
+| 목록 | `ImageAdapter` | 미션 카드(썸네일, 제목, 상태 배지, 날짜) |
 
-## 3. 디렉터리 및 클래스 / 레이아웃 구성
+- 레이아웃: `activity_login`, `activity_main`, `item_image`, `activity_detail`, `activity_camera`
+- 상태 배지 배경: `bg_badge_todo`(주황), `bg_badge_done`(초록), `bg_badge_detected`(회색)
+- 옛 `PostActivity`(수동 게시), `EditActivity`(수정), 고정 토큰, `/frame/` 반복 전송은 없앴다.
 
-```text
-PhotoViewer/
-├── build.gradle.kts / settings.gradle.kts / gradle/libs.versions.toml
-└── app/
-    ├── build.gradle.kts
-    └── src/main/
-        ├── AndroidManifest.xml                   # 권한 및 5개 Activity 등록 (MainActivity가 LAUNCHER)
-        ├── java/com/cookandroid/photoviewer/
-        │   ├── ApiConfig.java                    # 서버 기본 URL 및 API 엔드포인트 상수 정의
-        │   ├── PostItem.java                     # 게시물 1건의 클라이언트 데이터 모델
-        │   ├── ImageAdapter.java                 # RecyclerView 어댑터 및 아이템 클릭 콜백 인터페이스
-        │   ├── MainActivity.java                 # 메인 목록, 서버 동기화, 제목 검색, 업로드 화면 이동
-        │   ├── PostActivity.java                 # 이미지 선택 및 신규 게시물 멀티파트 업로드
-        │   ├── DetailActivity.java               # 게시물 상세 조회 및 수정/삭제 전 카메라 검증 호출
-        │   ├── EditActivity.java                 # 기존 게시물 제목·내용 PATCH 수정
-        │   └── CameraActivity.java               # CameraX 전면 카메라 프리뷰 및 3초 주기 프레임 검증
-        └── res/
-            ├── layout/
-            │   ├── activity_main.xml             # 동기화/게시 버튼, 검색 입력창, RecyclerView
-            │   ├── item_image.xml                # 리스트 아이템 (ImageView, 제목, 날짜)
-            │   ├── activity_post.xml             # 제목/내용 입력창, 이미지 선택 버튼, 미리보기, 게시 버튼
-            │   ├── activity_detail.xml           # 원본 이미지, 제목, 날짜, 본문, 수정/삭제 버튼
-            │   ├── activity_edit.xml             # 수정용 제목/내용 입력창, 저장 버튼
-            │   └── activity_camera.xml           # CameraX PreviewView + 상단 상태 안내 TextView
-            └── xml/
-                └── network_security_config.xml   # HTTP 평문 트래픽 허용 설정
+## 4. 화면별 동작
+
+### 4.1 로그인과 로그아웃 (C-1)
+- 로그인하면 토큰을 저장하고 보드로 간다. 역할은 보드가 A9로 받아 저장한다.
+- 로그아웃은 확인 없이 바로 한다. 순서는 알림 서비스 중지 → 앱 알림 모두 삭제 → 알림 기록 초기화 → 토큰·역할 삭제 → 로그인 화면(작업 스택 비움)이다.
+
+### 4.2 미션 보드 (C-1 ~ C-6)
+- 화면에 들어올 때(`onResume`), 탭을 바꿀 때, 새로고침, 미션 생성 뒤에 A9(요약 배너)와 A3(현재 탭 목록)를 다시 부른다.
+- 요약 배너: "남은 미션 N건 · 오늘 스탬프 N개 · 누적 N개"
+- 탭: `할 일` = `?status=todo`, `완료` = `?status=done`. 감지 기록은 보드에 나오지 않는다.
+- 검색: 받아 둔 목록을 제목으로 거른다(대소문자 무시).
+- 썸네일은 절반 크기로 디코딩하고, URL별로 메모리에 두어 다시 받지 않는다.
+- **교육자만**:
+  - 알림 서비스를 시작하고, 보드에 들어올 때마다 서비스에 "지금 조회"를 요청한다.
+  - 알림이 있으면 알림 카드를 보여 준다: 사진, "물건 N개가 쌓였어요", 정리 대상, 감지 시각, "미션 생성"
+  - "미션 생성" → A7 → 카드와 푸시 알림을 지우고 `할 일` 탭으로 간다.
+
+### 4.3 알림 (C-2, C-3)
+- `AlertService`는 앱 화면을 닫아도 돈다. 기기 설정에서 강제 종료하거나 재부팅하면 멈추고, 교육자가 앱을 다시 열면 다시 시작한다.
+- 새 알림은 `post_id`가 아니라 "직전 조회에는 알림이 없었고 이번에는 있다"로 판단한다.
+- 푸시 알림: 채널 `clutter_alert`("정리 알림"), 제목 "물건 N개가 쌓였어요", 본문 "책 2개, 컵 1개 · 눌러서 미션을 만들어 보세요". 누르면 보드가 열린다.
+- 상시 알림: 채널 `alert_service`, "정리 알림을 받는 중이에요"
+- 알림 사진은 `detected_date`가 바뀔 때만 다시 받는다.
+
+### 4.4 미션 상세 (C-7)
+- `id`만 넘겨받아 A4로 다시 그린다. 카메라에서 돌아올 때도 다시 부른다.
+- 정리 대상은 한글 종류명으로 보여 준다(12종 밖은 영문 그대로). 본문(`text`)은 보여 주지 않는다.
+- `done`이면 "완료 MM-dd HH:mm"을 붙인다.
+- 버튼은 `todo` 미션에만 있다.
+  - 아이: "정리 완료 인증" → 인증 카메라
+  - 교육자: "미션 취소" → 확인 창("이 미션을 취소할까요? 스탬프는 주지 않아요") → A10 → 보드로 돌아감
+
+### 4.5 인증 카메라 (C-8)
+- 후면 카메라 미리보기를 계속 보여 준다. 처음에는 "정리 대상: 책 2개, 컵 1개"를 표시한다.
+- 셔터("찍기")를 누를 때만 미리보기 화면을 한 장 가져와(긴 변 640px, JPEG 85) A8로 보낸다. 자동 반복 전송은 없고, 요청 중에는 셔터가 꺼진다.
+- 부족하면 "책 2/2, 컵 0/1"과 "모두 한 화면에 담고 다시 찍어 보세요"를 보여 주고 셔터를 다시 켠다.
+- 일치하면 "정리 완료! 스탬프 N개를 받았어요" 대화상자를 띄우고, 확인을 누르면 닫혀 상세로 돌아간다.
+
+## 5. 빌드
+
+```powershell
+.\gradlew.bat assembleDebug
 ```
 
----
-
-## 4. 화면 및 기능별 상세 구성
-
-### 4.1 API 설정 및 데이터 모델
-
-- **`ApiConfig`** ([ApiConfig.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/ApiConfig.java)):
-  - `SITE_URL`: `"https://alstjde241.pythonanywhere.com"` (에뮬레이터 로컬 테스트용 `"http://10.0.2.2:8000"` 주석 포함)
-  - `POST_URL`: `SITE_URL + "/api_root/Post/"`
-  - `FRAME_URL`: `SITE_URL + "/frame/"`
-- **`PostItem`** ([PostItem.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/PostItem.java)):
-  - 필드: `id` (`int`), `title`, `text`, `date`, `imageUrl` (`String`), `image` (`Bitmap`)
-
-### 4.2 메인 목록·동기화·검색 (`MainActivity` & `ImageAdapter`)
-
-- **파일**: [MainActivity.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/MainActivity.java), [ImageAdapter.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/ImageAdapter.java), [activity_main.xml](../PhotoViewer/app/src/main/res/layout/activity_main.xml)
-- **서버 동기화 (`onClickDownload` -> `CloudImage`)**:
-  - `GET /api_root/Post/` 요청으로 JSON 배열 응답을 수신
-  - 각 항목의 `image` URL 중 `"127.0.0.1"` 또는 `"localhost"` 문자열을 Android 에뮬레이터용 호스트 `"10.0.2.2"`로 치환한 뒤 이미지를 다운로드해 `BitmapFactory.decodeStream()`으로 디코딩
-  - `published_date`가 `null`이면 `created_date`를 대체 사용하며, 앞 16자리에서 `"T"`를 공백으로 치환(`yyyy-MM-dd HH:mm`)해 `PostItem` 생성
-  - 로드 완료 시 상태 텍스트를 `"이미지 로드 성공!"` 또는 `"불러올 이미지가 없습니다."`로 갱신
-- **제목 검색 (`onClickSearch` -> `showPosts`)**:
-  - 메모리에 저장된 `allPosts` 목록에서 `searchText` 입력값(소문자 변환)이 `post.title`에 포함된 항목만 필터링하여 `RecyclerView`(`LinearLayoutManager`)에 바인딩
-- **상세 이동 및 결과 갱신 (`openDetail`)**:
-  - 리스트 아이템 클릭 시 `id`, `title`, `text`, `date`, `imageUrl`을 `Intent`에 담아 `DetailActivity` 실행
-  - `DetailActivity`에서 수정 또는 삭제가 완료되어 `RESULT_OK`가 반환되면 자동으로 `onClickDownload(null)`을 호출해 목록을 재동기화
-
-### 4.3 신규 게시물 업로드 (`PostActivity`)
-
-- **파일**: [PostActivity.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/PostActivity.java), [activity_post.xml](../PhotoViewer/app/src/main/res/layout/activity_post.xml)
-- **이미지 선택 (`onClickSelectImage`)**:
-  - `ActivityResultContracts.PickVisualMedia` (`ImageOnly`)를 실행해 사용자가 선택한 이미지 URI를 `imagePreview`에 표시
-- **멀티파트 업로드 (`onClickPost` -> `PutPost`)**:
-  - 제목·내용·이미지 누락 여부를 확인한 뒤 `POST /api_root/Post/`로 `multipart/form-data` 전송
-  - 전송 폼 필드: `author` (`"1"`), `title`, `text`, `published_date` (`OffsetDateTime.now().withNano(0).toString()`), `image` (MIME 타입이 `image/png`이면 `upload.png`, 그 외 `upload.jpg`)
-  - 응답 코드 `201 Created` 수신 시 `"게시 성공!"` 토스트 출력 후 화면 종료
-
-### 4.4 상세 조회 및 수정·삭제 인증 게이트 (`DetailActivity`)
-
-- **파일**: [DetailActivity.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/DetailActivity.java), [activity_detail.xml](../PhotoViewer/app/src/main/res/layout/activity_detail.xml)
-- **상세 표시**: 전달받은 제목, 날짜, 본문을 출력하고 `LoadImage` (`AsyncTask`)로 `imageUrl`에서 이미지를 비동기 로드
-- **수정 흐름 (`onClickEdit` -> `verifyEdit` -> `openEdit`)**:
-  1. `수정` 버튼 클릭 시 곧바로 수정 화면을 열지 않고 `postId`를 담은 `CameraActivity`를 먼저 실행
-  2. 카메라 객체 인증이 통과(`RESULT_OK`)하면 `EditActivity` 실행
-  3. `EditActivity`에서 수정이 완료(`RESULT_OK`)되면 상세 화면의 제목/본문을 즉시 갱신하고 `MainActivity`에도 `RESULT_OK` 전달
-- **삭제 흐름 (`onClickDelete` -> `verifyDelete` -> `DeletePost`)**:
-  1. `삭제` 버튼 클릭 시 `"이 게시물을 삭제할까요?"` 확인 `AlertDialog` 표시
-  2. 사용자가 `삭제`를 누르면 `CameraActivity` 실행
-  3. 카메라 객체 인증 통과(`RESULT_OK`) 시 `DELETE /api_root/Post/<postId>/` 요청 수행, `204 No Content` 응답 시 `"삭제되었습니다"` 알림 후 종료
-
-### 4.5 게시물 내용 수정 (`EditActivity`)
-
-- **파일**: [EditActivity.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/EditActivity.java), [activity_edit.xml](../PhotoViewer/app/src/main/res/layout/activity_edit.xml)
-- 제목과 본문을 입력받아 `UpdatePost` (`AsyncTask`)로 `PATCH /api_root/Post/<postId>/`에 JSON(`{"title": ..., "text": ...}`) 요청 전송
-- 응답 코드 `200 OK` 수신 시 수정된 `title`, `text`를 결과 `Intent`에 담아 `RESULT_OK`로 반환
-
-### 4.6 실시간 카메라 프레임 검증 (`CameraActivity`)
-
-- **파일**: [CameraActivity.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/CameraActivity.java), [activity_camera.xml](../PhotoViewer/app/src/main/res/layout/activity_camera.xml)
-- **권한 및 카메라 프리뷰**:
-  - 진입 시 `Manifest.permission.CAMERA` 런타임 권한을 요청하고, 승인되면 `ProcessCameraProvider`로 `CameraSelector.DEFAULT_FRONT_CAMERA` (전면 카메라) `Preview`를 `PreviewView`에 바인딩
-- **주기적 프레임 전송 (`sendFrame` -> `SendFrame`)**:
-  - `onResume()`에서 메인 스레드 `Handler`를 통해 `INTERVAL_MS = 3000` (3초) 간격으로 `sendFrame` 반복 예약 (`onPause()`에서 콜백 제거)
-  - `previewView.getBitmap()`으로 현재 프리뷰 프레임을 획득해 가로 `FRAME_WIDTH = 480`px 기준 비율 유지 리사이징 후 JPEG(품질 `80`)으로 압축
-  - `POST /frame/` (`ApiConfig.FRAME_URL`)에 `post_id`와 `image`(`frame.jpg`)를 `multipart/form-data`로 전송 (참고: `SendFrame` 요청에는 `Authorization` 헤더를 포함하지 않음)
-- **검증 결과 처리**:
-  - 서버 JSON 응답에서 `matched` 불리언 값을 파싱
-  - `true`이면 `setResult(RESULT_OK)` 설정 후 즉시 `finish()`하여 수정 또는 삭제 작업 진행
-  - `false`이면 상단 상태 텍스트를 `"전송 <sentCount>회 (일치하는 객체 없음)"`으로 갱신하며 다음 3초 주기에 재시도
+- `PhotoViewer/`에서 실행한다. 결과는 `app/build/outputs/apk/debug/app-debug.apk`다.
+- 에뮬레이터 확인은 로컬 서버(`10.0.2.2:8000`)로, 실기기 확인은 `SITE_URL`을 배포 서버로 바꿔서 한다.
+- 화면 구성도 원본은 `design/project/`, UI 흐름도 원본은 `ui_flow.html`에 있다.
