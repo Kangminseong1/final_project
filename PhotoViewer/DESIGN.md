@@ -560,6 +560,10 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 - **2단계 (미션 보드·상세 표시)**: 1차 구현에서 반영함. `Labels`(한글 12종, 정리 대상, 상태 문구·배지, 시각), `PostItem.fromJson`, 보드의 새로고침·로그아웃, 요약 배너(A9, `role` 저장), `할 일`/`완료` 탭, 상태 배지, 검색, 어댑터 한 번 생성, 썸네일 `inSampleSize=2`·URL 캐시. 상세는 A4로 배지·날짜·정리 대상·완료 시각. 앱 이름 "정리정돈 스탬프". `PostItem`은 목록에 쓰는 필드만 두었다(상세는 A4 응답을 바로 쓴다). 배지 모양은 `themes.xml`의 `Badge` 스타일 하나로 묶었다.
 - **3단계 (알림·미션 생성)**: 1차 구현에서 반영함. `AlertItem`, `AlertState`, `AlertNotifier`(채널 2개, 푸시·상시 알림), `AlertService`(포그라운드 `specialUse`, 30초 A6, "없음 → 있음"이면 푸시, `ACTION_POLL_NOW`, 감지 시각이 같으면 사진 재사용), 매니페스트 권한 3개·서비스 선언, `ApiClient`에 A6·A7. 보드는 알림 카드와 "미션 생성"(A7 → 카드·푸시 알림 지움, `AlertState.clear()`, `할 일` 탭 갱신), A9 `role`로 서비스 시작·멈춤, 처음 교육자로 확인될 때 알림 권한 요청, 로그아웃 때 서비스 멈춤·`cancelAll()`·`AlertState.clear()`. 보드는 서비스를 언제나 `ACTION_POLL_NOW`로 시작하므로, 서비스는 시작 직후 그 요청으로 한 번 조회하고 이후 30초마다 조회한다.
 
+### 10.2 2차 구현 기록 (시나리오 B·C·D: 인증 → 완료·스탬프, 미션 취소)
+
+- **1단계 (상세 버튼: 정리 완료 인증·미션 취소)**: 2차 구현에서 반영함. `activity_detail.xml`에 `btnVerify`·`btnCancel`(처음엔 숨김). `DetailActivity`는 A4 응답이 `todo`일 때 아이에게 "정리 완료 인증", 교육자에게 "미션 취소"만 보이고 `done`이면 둘 다 숨긴다. "정리 완료 인증"은 `registerForActivityResult`로 `CameraActivity`(`id`, `reward_points`, `targets` JSON 문자열)를 열고 `RESULT_OK`면 A4로 다시 그린다. "미션 취소"는 확인 창 → A10 → 토스트 "미션을 취소했어요" → `finish()`. `ApiClient.cancelMission`(A7과 같은 본문 없는 POST를 `emptyPost` 하나로 묶음), `ApiConfig.cancelUrl`.
+
 ---
 
 ## 11. 불필요한 부분 분석과 최적화 방안 (2026-11-26 분석, 2026-11-27 전부 반영)

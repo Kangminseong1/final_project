@@ -59,10 +59,12 @@ final class ApiClient {
 
     /** A7. 내용 없는 POST. */
     JSONObject createMission() throws IOException, JSONException {
-        HttpURLConnection conn = open(ApiConfig.MISSION_URL, "POST", true);
-        conn.setDoOutput(true);
-        conn.getOutputStream().close();
-        return new JSONObject(readBody(conn));
+        return emptyPost(ApiConfig.MISSION_URL);
+    }
+
+    /** A10. 내용 없는 POST. */
+    JSONObject cancelMission(int id) throws IOException, JSONException {
+        return emptyPost(ApiConfig.cancelUrl(id));
     }
 
     /** 사진. sampleSize는 inSampleSize로 쓴다. */
@@ -81,6 +83,13 @@ final class ApiClient {
 
     private String get(String url) throws IOException {
         return readBody(open(url, "GET", true));
+    }
+
+    private JSONObject emptyPost(String url) throws IOException, JSONException {
+        HttpURLConnection conn = open(url, "POST", true);
+        conn.setDoOutput(true);
+        conn.getOutputStream().close();
+        return new JSONObject(readBody(conn));
     }
 
     private HttpURLConnection open(String url, String method, boolean withToken) throws IOException {

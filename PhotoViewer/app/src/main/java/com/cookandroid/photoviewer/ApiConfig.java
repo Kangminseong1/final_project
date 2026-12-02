@@ -12,6 +12,7 @@ public final class ApiConfig {
     public static final int ALERT_INTERVAL_MS = 30_000;
 
     static String postUrl(int id) { return POST_URL + id + "/"; }
+    static String cancelUrl(int id) { return POST_URL + id + "/cancel/"; }
 
     private ApiConfig() {}
 }
