@@ -3,7 +3,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from ..scope import family_of, posts_of
-from ..services.missions import complete_mission, create_mission
+from ..services.missions import cancel_mission, complete_mission, create_mission
 from .permissions import IsChild, IsEducator
 from .serializers import PostSerializer
 
@@ -26,3 +26,10 @@ def mission_complete(request, pk):
     matched, detected = complete_mission(mission, request.user, request.FILES['image'])
     return Response({'matched': matched, 'detected': detected,
                      'targets': mission.targets, 'status': mission.status})
+
+
+@api_view(['POST'])
+@permission_classes([IsEducator])
+def mission_cancel(request, pk):
+    post = cancel_mission(mission_of(request, pk))
+    return Response(PostSerializer(post, context={'request': request}).data)

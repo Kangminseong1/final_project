@@ -27,6 +27,17 @@ def complete_mission(mission, child, photo):
     return matched, detected
 
 
+def cancel_mission(mission):
+    current = current_detection(mission.family)
+    if current is None:
+        mission.status = 'detected'
+        mission.save()
+        return mission
+    mission.image.delete(save=False)
+    mission.delete()
+    return current
+
+
 def summary_of(user):
     stamps = Post.objects.filter(completed_by=user).aggregate(
         total=Sum('reward_points'),

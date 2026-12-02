@@ -1,3 +1,4 @@
+import os
 import sys
 import types
 from collections import Counter
@@ -83,3 +84,50 @@ class CompleteTests(BaseTestCase):
         summary = client_of(self.child_a).get('/api_root/summary/').json()
         self.assertEqual((summary['today_stamps'], summary['total_stamps'], summary['todo_count']),
                          (1, 1, 0))
+
+
+class CancelTests(BaseTestCase):
+    def setUp(self):
+        self.edge = client_of(self.edge_a)
+        self.educator = client_of(self.educator_a)
+        publish(self.edge, {'book': 3})
+        self.mission = self.educator.post(MISSION).json()
+        self.url = f"/api_root/Post/{self.mission['id']}/cancel/"
+
+    def todo_count(self):
+        return client_of(self.child_a).get('/api_root/summary/').json()
+
+    def test_only_educator_can_cancel(self):
+        for user in (self.child_a, self.edge_a):
+            self.assertEqual(client_of(user).post(self.url).status_code, 403)
+
+    def test_other_family_educator_gets_404(self):
+        self.assertEqual(client_of(self.educator_b).post(self.url).status_code, 404)
+
+    def test_cancel_without_detected_restores_mission(self):
+        self.assertEqual(self.todo_count()['todo_count'], 1)
+        response = self.educator.post(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['id'], self.mission['id'])
+        self.assertEqual(response.json()['status'], 'detected')
+        alerts = self.educator.get('/api_root/alert/').json()
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]['post_id'], self.mission['id'])
+        summary = self.todo_count()
+        self.assertEqual((summary['todo_count'], summary['total_stamps']), (0, 0))
+
+    def test_cancel_with_detected_deletes_mission(self):
+        mission = Post.objects.get(id=self.mission['id'])
+        path = mission.image.path
+        self.assertTrue(os.path.exists(path))
+        newer = publish(self.edge, {'book': 3}).json()
+        self.assertNotEqual(newer['id'], self.mission['id'])
+
+        response = self.educator.post(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['id'], newer['id'])
+        self.assertFalse(Post.objects.filter(id=self.mission['id']).exists())
+        self.assertFalse(os.path.exists(path))
+        self.assertEqual(len(self.educator.get('/api_root/Post/?status=detected').json()), 1)
+        summary = self.todo_count()
+        self.assertEqual((summary['todo_count'], summary['total_stamps']), (0, 0))
