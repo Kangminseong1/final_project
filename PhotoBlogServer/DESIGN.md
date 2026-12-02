@@ -551,8 +551,19 @@ def cancel_mission(mission):
 ### 3.2 처리 순서
 
 ```python
+YOLO_DIR = settings.BASE_DIR / 'yolov5'
+yolo_net = cv2.dnn.readNetFromONNX(str(YOLO_DIR / 'yolov5s.onnx'))
+YOLO_NAMES = (YOLO_DIR / 'coco.names').read_text().splitlines()
 CONF_THRESHOLD = 0.25
 IOU_THRESHOLD = 0.45
+
+def letterbox(image, size=640):                       # 옛 views.py에서 그대로 옮긴 코드
+    image = image.convert('RGB')
+    scale = size / max(image.size)
+    image = image.resize((round(image.width * scale), round(image.height * scale)))
+    canvas = Image.new('RGB', (size, size), (114, 114, 114))
+    canvas.paste(image, ((size - image.width) // 2, (size - image.height) // 2))
+    return canvas
 
 def count_objects(image):
     blob = cv2.dnn.blobFromImage(np.array(letterbox(image)), 1 / 255, (640, 640))
