@@ -1,12 +1,13 @@
 package com.cookandroid.photoviewer;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,46 +17,190 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.tabs.TabLayout;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import org.json.JSONArray;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
+/** 미션 보드: 요약 배너, 알림 카드(교육자), 할 일/완료 탭, 검색, 미션 카드 목록. */
 public class MainActivity extends AppCompatActivity {
 
-    private static final int MY_PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE = 1;
-    TextView textView;
+    TextView textSummary;
+    MaterialCardView alertCard;
+    ImageView alertImage;
+    TextView alertTitle;
+    TextView alertTargets;
+    TextView alertTime;
+    TabLayout tabStatus;
     EditText searchText;
+    ImageAdapter adapter;
+    ApiClient api;
     List<PostItem> allPosts = new ArrayList<>();
-    CloudImage taskDownload;
+    /** 썸네일 캐시(키는 사진 URL). todo·done 미션의 사진은 바뀌지 않는다. */
+    final Map<String, Bitmap> thumbs = new ConcurrentHashMap<>();
+    boolean askedNotification;
 
-    ActivityResultLauncher<Intent> openDetail =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    onClickDownload(null);
-                }
-            });
+    /** 알림 표시 권한은 처음 교육자로 확인될 때 한 번 묻고, 결과와 상관없이 서비스를 시작한다. */
+    final ActivityResultLauncher<String> requestNotification =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+                    granted -> startAlertService());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        textView = (TextView) findViewById(R.id.textView);
+        textSummary = findViewById(R.id.textSummary);
+        alertCard = findViewById(R.id.alertCard);
+        alertImage = findViewById(R.id.alertImage);
+        alertTitle = findViewById(R.id.alertTitle);
+        alertTargets = findViewById(R.id.alertTargets);
+        alertTime = findViewById(R.id.alertTime);
+        tabStatus = findViewById(R.id.tabStatus);
         searchText = findViewById(R.id.searchText);
+        api = new ApiClient(this);
+        AlertNotifier.createChannels(this);
+
+        adapter = new ImageAdapter(post -> {
+            Intent intent = new Intent(this, DetailActivity.class);
+            intent.putExtra("id", post.id);
+            startActivity(intent);
+        });
+        RecyclerView recyclerView = findViewById(R.id.recyclerView);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+
+        tabStatus.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override public void onTabSelected(TabLayout.Tab tab) { refresh(); }
+            @Override public void onTabUnselected(TabLayout.Tab tab) {}
+            @Override public void onTabReselected(TabLayout.Tab tab) {}
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AlertState.listener = this::drawAlert;
+        drawAlert(AlertState.latest);
+        refresh();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        AlertState.listener = null;
+    }
+
+    public void onClickRefresh(View v) {
+        refresh();
     }
 
     public void onClickSearch(View v) {
         showPosts();
     }
 
+    public void onClickLogout(View v) {
+        stopService(new Intent(this, AlertService.class));
+        AlertNotifier.cancelAll(this);
+        AlertState.clear();
+        Session.clear(this);
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+    }
+
+    /** A7 → 카드와 푸시 알림을 지우고 할 일 탭을 다시 불러온다. */
+    public void onClickCreateMission(View v) {
+        Background.run(this, api::createMission, mission -> {
+            alertCard.setVisibility(View.GONE);
+            AlertNotifier.cancelAlert(this);
+            AlertState.clear();
+            Toast.makeText(this, "미션을 만들었어요", Toast.LENGTH_SHORT).show();
+            if (tabStatus.getSelectedTabPosition() == 0) {
+                refresh();
+            } else {
+                tabStatus.selectTab(tabStatus.getTabAt(0));
+            }
+        });
+    }
+
+    /** A9 → 요약 배너와 역할 분기, A3(현재 탭) → 목록. */
+    private void refresh() {
+        Background.run(this, api::getSummary, summary -> {
+            textSummary.setText(String.format(Locale.KOREA, "남은 미션 %d건 · 오늘 스탬프 %d개 · 누적 %d개",
+                    summary.getInt("todo_count"), summary.getInt("today_stamps"), summary.getInt("total_stamps")));
+            Session.setRole(this, summary.getString("role"));
+            applyRole();
+        });
+        String status = currentStatus();
+        Background.run(this, () -> loadPosts(status), posts -> {
+            if (status.equals(currentStatus())) {
+                allPosts = posts;
+                showPosts();
+            }
+        });
+    }
+
+    /** 교육자면 알림 서비스를 시작(이미 돌면 지금 조회만)하고, 아니면 멈춘다. */
+    private void applyRole() {
+        if (!Session.isEducator(this)) {
+            stopService(new Intent(this, AlertService.class));
+            drawAlert(null);
+            return;
+        }
+        if (!askedNotification && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            askedNotification = true;
+            requestNotification.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } else {
+            startAlertService();
+        }
+    }
+
+    private void startAlertService() {
+        startForegroundService(new Intent(this, AlertService.class).setAction(AlertService.ACTION_POLL_NOW));
+    }
+
+    /** 서비스가 받은 마지막 알림으로 카드를 그린다. 없으면 숨긴다. */
+    private void drawAlert(AlertItem alert) {
+        if (alert == null || !Session.isEducator(this)) {
+            alertCard.setVisibility(View.GONE);
+            return;
+        }
+        alertImage.setImageBitmap(alert.image);
+        alertTitle.setText("물건 " + alert.total + "개가 쌓였어요");
+        alertTargets.setText(Labels.targets(alert.targets));
+        alertTime.setText(Labels.time(alert.detectedDate) + " 감지");
+        alertCard.setVisibility(View.VISIBLE);
+    }
+
+    private String currentStatus() {
+        return tabStatus.getSelectedTabPosition() == 1 ? "done" : "todo";
+    }
+
+    private List<PostItem> loadPosts(String status) throws Exception {
+        List<PostItem> posts = new ArrayList<>();
+        JSONArray array = api.getPosts(status);
+        for (int i = 0; i < array.length(); i++) {
+            PostItem post = PostItem.fromJson(array.getJSONObject(i));
+            post.image = thumbs.get(post.imageUrl);
+            if (post.image == null) {
+                post.image = api.getBitmap(post.imageUrl, 2);
+                if (post.image != null) {
+                    thumbs.put(post.imageUrl, post.image);
+                }
+            }
+            posts.add(post);
+        }
+        return posts;
+    }
+
+    /** 받아 둔 목록을 제목 검색어로 거른다. */
     private void showPosts() {
         String query = searchText.getText().toString().toLowerCase();
         List<PostItem> filtered = new ArrayList<>();
@@ -64,101 +209,6 @@ public class MainActivity extends AppCompatActivity {
                 filtered.add(post);
             }
         }
-        RecyclerView recyclerView = findViewById(R.id.recyclerView);
-        ImageAdapter adapter = new ImageAdapter(filtered, post -> {
-            Intent intent = new Intent(MainActivity.this, DetailActivity.class);
-            intent.putExtra("id", post.id);
-            intent.putExtra("title", post.title);
-            intent.putExtra("text", post.text);
-            intent.putExtra("date", post.date);
-            intent.putExtra("imageUrl", post.imageUrl);
-            openDetail.launch(intent);
-        });
-        recyclerView.setLayoutManager(new LinearLayoutManager(MainActivity.this));
-        recyclerView.setAdapter(adapter);
-    }
-
-    public void onClickDownload(View v) {
-        if (taskDownload != null && taskDownload.getStatus() == AsyncTask.Status.RUNNING) {
-            taskDownload.cancel(true);
-        }
-        taskDownload = new CloudImage();
-        taskDownload.execute(ApiConfig.POST_URL);
-        Toast.makeText(getApplicationContext(), "Download", Toast.LENGTH_LONG).show();
-    }
-
-    public void onClickUpload(View v) {
-        Intent intent = new Intent(this, PostActivity.class);
-        startActivity(intent);
-    }
-
-    private class CloudImage extends AsyncTask<String, Integer, List<PostItem>> {
-        @Override
-        protected List<PostItem> doInBackground(String... urls) {
-            List<PostItem> postList = new ArrayList<>();
-            try {
-                String apiUrl = urls[0];
-                String token = "bf46b8f9337d1d27b4ef2511514c798be1a954b8";
-                URL urlAPI = new URL(apiUrl);
-                HttpURLConnection conn = (HttpURLConnection) urlAPI.openConnection();
-                conn.setRequestProperty("Authorization", "Token " + token);
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(3000);
-                conn.setReadTimeout(3000);
-                int responseCode = conn.getResponseCode();
-                if (responseCode == HttpURLConnection.HTTP_OK) {
-                    InputStream is = conn.getInputStream();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                    StringBuilder result = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        result.append(line);
-                    }
-                    is.close();
-                    conn.disconnect();
-                    String strJson = result.toString();
-                    JSONArray aryJson = new JSONArray(strJson);
-                    for (int i = 0; i < aryJson.length(); i++) {
-                        JSONObject post_json = (JSONObject) aryJson.get(i);
-                        String imageUrl = post_json.getString("image");
-                        if (!imageUrl.equals("")) {
-                            imageUrl = imageUrl.replace("127.0.0.1", "10.0.2.2")
-                                    .replace("localhost", "10.0.2.2");
-                            URL myImageUrl = new URL(imageUrl);
-                            HttpURLConnection imgConn = (HttpURLConnection) myImageUrl.openConnection();
-                            imgConn.setConnectTimeout(3000);
-                            imgConn.setReadTimeout(3000);
-                            if (imgConn.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                                imgConn.disconnect();
-                                continue;
-                            }
-                            InputStream imgStream = imgConn.getInputStream();
-                            Bitmap imageBitmap = BitmapFactory.decodeStream(imgStream);
-                            if (imageBitmap != null) {
-                                String title = post_json.getString("title");
-                                String text = post_json.getString("text");
-                                String date = post_json.isNull("published_date")
-                                        ? post_json.getString("created_date")
-                                        : post_json.getString("published_date");
-                                date = date.substring(0, 16).replace("T", " ");
-                                postList.add(new PostItem(post_json.getInt("id"), title, text, date, imageUrl, imageBitmap));
-                            }
-                            imgStream.close();
-                            imgConn.disconnect();
-                        }
-                    }
-                }
-            } catch (IOException | JSONException e) {
-                e.printStackTrace();
-            }
-            return postList;
-        }
-
-        @Override
-        protected void onPostExecute(List<PostItem> posts) {
-            textView.setText(posts.isEmpty() ? "불러올 이미지가 없습니다." : "이미지 로드 성공!");
-            allPosts = posts;
-            showPosts();
-        }
+        adapter.setPosts(filtered);
     }
 }

@@ -2,4 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="badge_todo">#FFF57C00</color>
+    <color name="badge_done">#FF388E3C</color>
+    <color name="badge_detected">#FF757575</color>
 </resources>
