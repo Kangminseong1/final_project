@@ -1,5 +1,6 @@
 from django.db.models import Q, Sum
 from django.utils import timezone
+from PIL import Image
 
 from ..models import Post
 from ..scope import current_detection, family_of, todo_missions
@@ -10,6 +11,20 @@ def create_mission(family):
     post.status = 'todo'
     post.save()
     return post
+
+
+def complete_mission(mission, child, photo):
+    from ..detection import count_objects   # 첫 A8 때 한 번만 cv2와 모델을 읽는다
+    with Image.open(photo) as image:
+        counts = count_objects(image)
+    detected = {name: counts.get(name, 0) for name in mission.targets}
+    matched = all(detected[name] >= count for name, count in mission.targets.items())
+    if matched:
+        mission.status = 'done'
+        mission.completed_date = timezone.now()
+        mission.completed_by = child
+        mission.save()
+    return matched, detected
 
 
 def summary_of(user):

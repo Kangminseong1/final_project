@@ -1,8 +1,14 @@
+import sys
+import types
+from collections import Counter
+from unittest.mock import patch
+
 from blog.models import Post
-from .base import BaseTestCase
+from .base import BaseTestCase, make_jpeg
 from .test_posts import client_of, publish
 
 MISSION = '/api_root/mission/'
+TARGETS = {'book': 2, 'cup': 1}
 
 
 class RoleTests(BaseTestCase):
@@ -32,3 +38,48 @@ class CreateTests(BaseTestCase):
         self.assertEqual(kept.status, 'todo')
         self.assertEqual(kept.targets, {'book': 2, 'cup': 1})
         self.assertEqual(kept.image.name, detected.image.name)
+
+
+def fake_detection(counts):
+    """실제 cv2·모델을 적재하지 않도록 가짜 blog.detection을 끼워 넣는다."""
+    module = types.ModuleType('blog.detection')
+    module.count_objects = lambda image: Counter(counts)
+    return patch.dict(sys.modules, {'blog.detection': module})
+
+
+class CompleteTests(BaseTestCase):
+    def setUp(self):
+        publish(client_of(self.edge_a), TARGETS)
+        self.mission = client_of(self.educator_a).post(MISSION).json()
+        self.url = f"/api_root/Post/{self.mission['id']}/complete/"
+
+    def complete(self, user, counts):
+        with fake_detection(counts):
+            return client_of(user).post(self.url, {'image': make_jpeg()}, format='multipart')
+
+    def test_only_child_can_complete(self):
+        for user in (self.educator_a, self.edge_a):
+            self.assertEqual(self.complete(user, TARGETS).status_code, 403)
+
+    def test_other_family_child_gets_404(self):
+        self.assertEqual(self.complete(self.child_b, TARGETS).status_code, 404)
+
+    def test_not_matched_stays_todo(self):
+        response = self.complete(self.child_a, {'book': 2, 'person': 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'matched': False, 'detected': {'book': 2, 'cup': 0},
+                                           'targets': TARGETS, 'status': 'todo'})
+        self.assertEqual(Post.objects.get(id=self.mission['id']).status, 'todo')
+
+    def test_matched_marks_done_and_gives_stamp(self):
+        response = self.complete(self.child_a, {'book': 3, 'cup': 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['matched'])
+        self.assertEqual(response.json()['status'], 'done')
+        done = Post.objects.get(id=self.mission['id'])
+        self.assertEqual(done.status, 'done')
+        self.assertIsNotNone(done.completed_date)
+        self.assertEqual(done.completed_by, self.child_a)
+        summary = client_of(self.child_a).get('/api_root/summary/').json()
+        self.assertEqual((summary['today_stamps'], summary['total_stamps'], summary['todo_count']),
+                         (1, 1, 0))
