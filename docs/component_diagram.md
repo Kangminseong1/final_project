@@ -60,7 +60,7 @@ flowchart LR
     subgraph EDGE["엣지 시스템 · YOLOv5"]
         direction LR
         E_CFG[/"edge_config.json<br/>서버 주소 · 엣지 계정<br/>허용 목록 · 감시 영역 · 대기 시간"/]
-        E_DETECT["detect.py<br/>yolov5s.pt<br/>COCO 80종 검출"]
+        E_DETECT["detect.py<br/>yolov5s.pt<br/>COCO 80종 검출<br/>미리보기에 감시 영역 표시"]
         E_CD["ChangeDetection<br/>① 사람 보류 · 대기 10초<br/>② 감시 영역 안 허용 목록 집계<br/>③ 직전 구성과 비교<br/>④ 감시 영역만큼 사진 자르기 · 전송"]
         E_DETECT -->|"프레임별 검출 결과 · 원본"| E_CD
         E_CFG --> E_CD
@@ -253,6 +253,7 @@ flowchart TB
 | `Session` | 토큰과 역할 저장 | C-1 |
 | `ApiClient`, `Background` | 모든 HTTP 요청(토큰 자동 첨부)과 백그라운드 실행 | C-1 ~ C-8 |
 | `Labels` | 종류명 한글화, 정리 대상·진행·상태 문구 | C-3, C-7, C-8 |
+| `ImageAdapter`, `PostItem`, `AlertItem` | 미션 카드 목록(썸네일·제목·상태 배지·날짜), Post 한 건과 알림 한 건의 앱 쪽 모델 | C-3, C-4 |
 
 ---
 

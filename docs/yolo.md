@@ -1,85 +1,88 @@
-# YOLOv5 (엣지 파트) 기능 및 구성 정리
+# YOLOv5 (엣지 파트) 현재 구성
 
-## 1. 역할 및 개요
+정리정돈 습관 게임의 엣지 카메라다. 요구조건 E-1 ~ E-8을 구현한 코드(`main`의 1차 반영 시점)를 설명한다. 설계 근거는 [YOLOv5/DESIGN.md](../YOLOv5/DESIGN.md)에 있다.
 
-`YOLOv5` 파트는 **카메라·비디오·이미지 스트림으로부터 실시간 객체 검출(Object Detection)을 수행하고, 이전 프레임 대비 새로운 객체가 등장했을 때만 이미지를 캡처해 서버(`PhotoBlogServer`)로 자동 전송하는 엣지(Edge) 디바이스 역할**을 담당합니다.
+## 1. 역할
 
-- Ultralytics YOLOv5 표준 추론 파이프라인(`detect.py`)에 커스텀 변화 감지 모듈(`changedetection.py`의 `ChangeDetection` 클래스)을 통합한 구조
-- 매 프레임의 검출 결과를 무조건 업로드하지 않고, **객체 클래스의 출현 상태가 `0 -> 1`로 변한 시점(변화 감지)**에만 이미지를 축소 저장·업로드하여 불필요한 중복 전송과 네트워크 부하를 줄이는 엣지 필터링 수행
+- 카메라 한 대의 영상에서 YOLOv5로 물건을 검출한다.
+- 사람이 화면을 떠나고 대기 시간(기본 10초)이 지난 뒤, 감시 영역 안에 있는 허용 목록 물건의 종류별 개수를 센다.
+- 그 구성이 직전에 올린 구성과 다르면, 감시 영역만큼 잘라낸 사진과 개수를 서버에 올린다(A2). 늘어도 줄어도 올린다.
+- 알림 기준(합계 3개)은 엣지가 보지 않는다. 서버가 `targets`로 판단한다.
 
----
+## 2. 기술 스택
 
-## 2. 기술 스택 및 환경
+- Ultralytics YOLOv5 추론 파이프라인([detect.py](../YOLOv5/yolov5/detect.py)), 가중치 `yolov5s.pt`(git 추적 안 함), 클래스 정의 `data/coco128.yaml`(COCO 80종)
+- 추론 기준값은 원본 기본값 그대로: 입력 640×640, 신뢰도 0.25, NMS IoU 0.45. 서버의 완료 판정도 같은 기준값을 쓴다.
+- 연동 모듈([changedetection.py](../YOLOv5/yolov5/changedetection.py)): `json`, `pathlib`, `time`, `cv2`, `requests`
+- 가상환경: `YOLOv5/yolov5/venv` (git 추적 안 함)
 
-- **객체 검출 프레임워크**: Ultralytics YOLOv5 (PyTorch 기반 추론, `DetectMultiBackend`) ([detect.py](../YOLOv5/yolov5/detect.py))
-- **기본 모델 및 데이터셋 설정**:
-  - 기본 가중치: `YOLOv5/yolov5/yolov5s.pt`
-  - 기본 클래스 정의: `data/coco128.yaml` (COCO 80개 클래스: `person`, `bicycle`, `car`, ..., `toothbrush`) ([coco128.yaml](../YOLOv5/yolov5/data/coco128.yaml))
-  - 기본 추론 파라미터: 입력 크기 `imgsz=(640, 640)`, 신뢰도 임계값 `conf_thres=0.25`, NMS IoU 임계값 `iou_thres=0.45`, 최대 검출 수 `max_det=1000`
-- **커스텀 엣지 연동 모듈 의존성** ([changedetection.py](../YOLOv5/yolov5/changedetection.py)):
-  - `cv2` (OpenCV): 캡처 프레임 `320x240` 리사이징 및 JPEG 파일 저장
-  - `requests`: 토큰 발급 및 REST API 멀티파트 업로드
-  - `pathlib`, `os`, `datetime`: 날짜·시간 기반 로컬 저장 경로 생성 및 ISO 타임스탬프 생성
-
----
-
-## 3. 디렉터리 및 핵심 파일 구성
+## 3. 파일 구성
 
 ```text
 YOLOv5/
-└── yolov5/
-    ├── detect.py               # YOLOv5 추론 루프 및 ChangeDetection 연동 메인 스크립트
-    ├── changedetection.py      # 변화 감지(ChangeDetection), 로컬 저장 및 서버 업로드 모듈
-    ├── yolov5s.pt              # 사전 학습된 YOLOv5s PyTorch 가중치 파일
-    ├── data/                   # coco128.yaml 등 데이터셋 설정 및 샘플 미디어
-    ├── models/                 # YOLOv5 네트워크 아키텍처 및 DetectMultiBackend 정의
-    ├── utils/                  # 데이터로더(LoadImages, LoadStreams 등), NMS, 시각화 유틸리티
-    ├── classify/               # YOLOv5 분류 스크립트
-    ├── segment/                # YOLOv5 세그멘테이션 스크립트
-    └── runs/detect/            # 추론 결과 및 detected/ 캡처 이미지 저장 경로
+├── DESIGN.md
+└── yolov5/                       Ultralytics 원본 (아래 네 파일만 이 프로젝트에서 바꿈)
+    ├── detect.py                 추론 루프. ChangeDetection 연동 다섯 곳
+    ├── changedetection.py        변화 감지와 서버 게시 (새로 씀)
+    ├── edge_config.example.json  설정 견본 (계정은 빈 값)
+    ├── edge_config.json          실제 설정 (사용자가 만듦, git 제외)
+    └── .gitignore                edge_config.json 제외, 견본은 포함하는 두 줄 추가
 ```
 
----
+## 4. `detect.py` 연동 지점
 
-## 4. 핵심 모듈 및 동작 흐름
+| 지점 | 내용 |
+| :--- | :--- |
+| import | `from changedetection import ChangeDetection` |
+| 저장 끄기 | `save_img = False`. 실행 인자와 상관없이 사진·영상을 저장하지 않는다(E-8) |
+| 초기화 | 모델 로드 뒤 `cd = ChangeDetection(names)` |
+| 프레임마다 호출 | `cd.add(names, det, 원본 프레임)`. `det`는 NMS를 거친 검출 결과(`x1, y1, x2, y2, 신뢰도, 클래스`), 원본 프레임은 박스가 그려지지 않은 `im0s` |
+| 미리보기 | 화면 표시 직전에 `cd.draw_roi(im0)`. 미리보기 창에만 감시 영역 사각형을 그린다 |
 
-### 4.1 `detect.py` 내 커스텀 연동 지점 ([detect.py](../YOLOv5/yolov5/detect.py))
+- 허용 목록은 `--classes` 옵션으로 거르지 않는다. `person`까지 사라져 사람 판단을 할 수 없기 때문이다. 검출은 80종 전부 하고, 무엇을 셀지는 `ChangeDetection`이 정한다.
 
-표준 YOLOv5 `detect.py`의 `run()` 함수에 다음 4가지 커스텀 로직이 추가되어 있습니다:
+## 5. `ChangeDetection` 동작
 
-1. **모듈 임포트** ([detect.py#L49](../YOLOv5/yolov5/detect.py#L49)): `from changedetection import ChangeDetection`
-2. **변화 감지기 초기화** ([detect.py#L203](../YOLOv5/yolov5/detect.py#L203)): 모델 로드 후 워밍업 직전에 `cd = ChangeDetection(names)` 호출
-3. **프레임별 검출 벡터 기록** ([detect.py#L250-L262](../YOLOv5/yolov5/detect.py#L250-L262)):
-   - 이미지/프레임마다 클래스 수(`len(names)`) 길이의 `detected` 배열을 `0`으로 초기화
-   - NMS 이후 검출된 모든 객체의 클래스 인덱스 `cls`에 대해 `detected[int(cls)] = 1` 설정 (해당 프레임에서 클래스별 존재 여부를 0/1 이진 벡터로 표현)
-4. **변화 감지 호출** ([detect.py#L289](../YOLOv5/yolov5/detect.py#L289)):
-   - 바운딩 박스를 최종 이미지에 반영(`annotator.result()`)하기 전, 원본 복사본 `im0`과 함께 `cd.add(names, detected, save_dir, im0)` 호출
+### 5.1 시작 (`__init__`)
+- 같은 폴더의 `edge_config.json`을 읽는다: 서버 주소, 엣지 계정, 허용 목록, 감시 영역, 대기 시간.
+- A1(`POST /api-token-auth/`)로 토큰을 받아 `Authorization: Token <key>` 헤더를 만든다.
+- 시작한 시각을 "사람이 마지막으로 보인 시각"으로 둔다. 그래서 시작 후 대기 시간이 지나면 한 번은 무조건 게시한다(물건이 없으면 `empty`).
 
-### 4.2 `ChangeDetection` 클래스 상세 ([changedetection.py](../YOLOv5/yolov5/changedetection.py))
+### 5.2 프레임마다 (`add`)
+1. **사람 보류 (E-7)**: 화면 어디든 `person`이 있으면 그 시각을 기록하고 끝낸다. 사람이 사라져도 대기 시간(`leave_delay_sec`)이 지날 때까지는 아무것도 하지 않는다. 대기 중 사람이 다시 보이면 처음부터 다시 잰다.
+2. **세기 (E-2, E-6)**: 허용 목록에 있고 박스 중심이 감시 영역 안인 물건만 종류별로 센다.
+3. **비교 (E-3)**: 직전에 올린 구성과 dict 전체를 비교해 다를 때만 게시한다.
 
-#### (1) 서버 접속 설정 및 토큰 발급 (`__init__`)
+### 5.3 게시 (`send`, A2)
+| 항목 | 값 |
+| :--- | :--- |
+| `title` | 종류명 알파벳순 `"book 2, cup 1"`, 비어 있으면 `empty` |
+| `text` | `"감지: <title>"` |
+| `targets` | 알파벳순 JSON 문자열, 예: `{"book": 2, "cup": 1}` |
+| `image` | 박스 없는 원본을 감시 영역만큼 잘라, 가로 640px 넘으면 줄인 JPEG. 메모리에서 만들어 디스크에 쓰지 않는다(E-8) |
 
-- **대상 서버(`HOST`)**: `'https://alstjde241.pythonanywhere.com'` (로컬 테스트용 `'http://127.0.0.1:8000'` 주석 포함)
-- **계정 정보**: `username = 'kmsbob'`, `password = '1111'`
-- 초기화 시 클래스 개수만큼 `self.result_prev`를 `0`으로 채우고, `POST <HOST>/api-token-auth/` 요청으로 인증 토큰(`res.json()['token']`)을 발급받아 `self.token`에 저장합니다. (`res.raise_for_status()`로 실패 시 즉시 예외 발생)
+- `author`, 날짜 필드는 보내지 않는다. 서버가 토큰 사용자와 받은 시각으로 채운다.
+- 응답 200(덮어씀)과 201(새로 만듦)을 모두 성공으로 보고, `[edge] book 2, cup 1 -> 200` 한 줄을 출력한다.
 
-#### (2) 프레임 간 변화 감지 로직 (`add`)
+## 6. 설정 (`edge_config.json`)
 
-- `author = 1`, `title = ''`, `text = ''`, `change_flag = 0`으로 초기화한 뒤 모든 클래스 인덱스 `i`를 순회합니다.
-- **검출 조건**: `self.result_prev[i] == 0 and detected_current[i] == 1`
-  - 이전 프레임에는 없던 클래스 `names[i]`가 현재 프레임에 새로 나타났을 때만 `change_flag = 1`로 설정합니다.
-  - `self.title`에는 조건을 만족한 마지막 신규 클래스명을 대입하고, `self.text`에는 새로 감지된 모든 클래스명을 `", "`로 이어 붙여 누적합니다.
-- 비교가 끝나면 `self.result_prev = detected_current[:]`로 현재 상태를 저장해 다음 프레임과 비교합니다.
-- **결과**: `change_flag == 1`인 경우에만 `self.send(save_dir, image)`를 실행하여, 동일 객체가 화면에 계속 유지되는 동안에는 서버에 중복 게시물을 생성하지 않습니다.
+| 키 | 내용 | 견본 값 |
+| :--- | :--- | :--- |
+| `host` | 서버 주소 (끝에 `/` 없음) | `http://127.0.0.1:8000` |
+| `username`, `password` | 그 가정의 엣지 계정 | 빈 값 |
+| `allowed_classes` | 셀 종류 (계약의 기본 12종) | backpack, book, bottle, bowl, cell phone, cup, remote, scissors, sports ball, spoon, teddy bear, toothbrush |
+| `roi` | 감시 영역 `[왼쪽, 위, 오른쪽, 아래]`, 화면 비율 0 ~ 1 | `[0.0, 0.0, 1.0, 1.0]` (화면 전체) |
+| `leave_delay_sec` | 사람이 떠난 뒤 기다리는 시간(초) | `10` |
 
-#### (3) 이미지 로컬 저장 및 서버 업로드 (`send`)
+- 설치할 때 책장·정리함이 빠지도록 `roi`를 줄인다. 미리보기 창의 초록 사각형으로 확인한다.
 
-1. **로컬 캡처 저장**:
-   - 경로: `<cwd>/<save_dir>/detected/<년>/<월>/<일>/<시>-<분>-<초>-<마이크로초>.jpg`
-   - OpenCV `cv2.resize(image, dsize=(320, 240), interpolation=cv2.INTER_AREA)`로 이미지를 `320x240` 해상도로 축소한 뒤 디스크에 기록
-2. **서버 REST API 업로드**:
-   - 요청 대상: `POST <HOST>/api_root/Post/`
-   - 헤더: `{'Authorization': 'JWT ' + self.token, 'Accept': 'application/json'}`
-   - 폼 데이터(`data`): `author` (`1`), `title`, `text`, `created_date` (`now.isoformat()`), `published_date` (`now.isoformat()`)
-   - 파일(`files`): 저장한 `320x240` JPEG 이미지(`'image'`)
-   - 서버(`IntruderImage.perform_create`)가 이 이미지를 수신하면, 서버 측 `yolov5s.onnx` 모델로 한 번 더 객체를 분석해 `Post.label` 필드에 저장합니다.
+## 7. 실행
+
+```powershell
+venv\Scripts\activate
+copy edge_config.example.json edge_config.json
+python detect.py --source 0
+```
+
+- `YOLOv5/yolov5/`에서 실행한다. `edge_config.json`에 서버 주소와 엣지 계정을 채운다.
+- 웹캠 한 대(`--source 0`)를 전제한다. `--nosave`는 붙이지 않아도 된다.
