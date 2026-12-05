@@ -172,7 +172,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         alertImage.setImageBitmap(alert.image);
-        alertTitle.setText(getString(R.string.alert_title, alert.total));
+        alertTitle.setText(getString(alert.notify ? R.string.alert_title : R.string.alert_title_below,
+                alert.total));
         alertTargets.setText(Labels.targets(alert.targets));
         alertTime.setText(getString(R.string.alert_time, Labels.time(alert.detectedDate)));
         alertCard.setVisibility(View.VISIBLE);
