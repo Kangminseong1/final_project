@@ -715,7 +715,7 @@ class IsMember(RolePermission):          # 교육자와 아이
 # blog/web.py
 @staff_member_required
 def post_list(request):
-    posts = Post.objects.select_related('family').order_by(*Post.NEWEST_FIRST)
+    posts = Post.objects.select_related('family', 'author').order_by(*Post.NEWEST_FIRST)
     return render(request, 'blog/post_list.html', {'posts': posts})
 
 
@@ -737,7 +737,7 @@ def post_detail(request, pk):
 
 ```html
 <div class="post">
-    <div class="date">{{ post.published_date }}</div>
+    <div class="date">게시 시각 {{ post.published_date|date:"Y-m-d H:i:s" }} · 게시 계정 {{ post.author.username }} · 게시물 #{{ post.pk }}</div>
     <span class="label status-{{ post.status }}">{{ post.get_status_display }}</span>
     <span class="family">{{ post.family|default:"가정 없음" }}</span>
     <h1><a href="{% url 'post_detail' pk=post.pk %}">{{ post.title }}</a></h1>
@@ -747,6 +747,7 @@ def post_detail(request, pk):
 ```
 
 - **상태**: 한국어 표시명(감지 / 정리 필요 / 정리 완료)을 Bootstrap 3의 `label` CSS 클래스(모델 필드가 아님) 배지로 보인다. 색은 `blog.css`에 `status-detected`(회색), `status-todo`(주황), `status-done`(초록) 세 규칙을 추가한다.
+- **게시 정보**: 게시 시각(서울 시간, 초까지), 게시 계정, 게시물 번호를 한 줄로 보인다. 엣지 콘솔의 게시 줄, 앱 목록의 게시물과 맞춰 보기 위한 것이다.
 - **가정**: 모든 가정의 기록이 섞여 나오므로 가정 이름을 함께 보인다. 가정이 없는 게시물은 "가정 없음"이다.
 - **정리 대상**: `targets_text()`로 `book 2, cup 1`처럼 보이고, 비어 있으면 "없음"이다.
 - 상세 화면(`post_detail.html`)은 지금의 제목·본문·게시일 표시를 그대로 두고 수정(연필) 링크만 없앤다(5.3).
