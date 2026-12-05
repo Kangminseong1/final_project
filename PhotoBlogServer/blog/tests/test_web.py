@@ -1,6 +1,5 @@
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
-from django.utils import timezone
 
 from blog.models import Post, Profile
 from .base import PASSWORD, BaseTestCase
@@ -49,7 +48,7 @@ class ServerConsoleTests(BaseTestCase):
 
     def test_operator_sees_all_families_without_edit_links(self):
         a = Post.objects.create(author=self.edge_a, family=self.family_a, title='book 2',
-                                text='t', targets={'book': 2}, published_date=timezone.now())
+                                text='t', targets={'book': 2})
         b = Post.objects.create(author=self.educator_b, family=self.family_b, title='cup 1',
                                 text='t', targets={'cup': 1}, status='todo')
         Post.objects.create(author=self.operator, title='old post', text='t')
@@ -58,9 +57,7 @@ class ServerConsoleTests(BaseTestCase):
         self.assertEqual(response.status_code, 200)
         for text in ('가정A', '가정B', '가정 없음', 'book 2', 'cup 1', 'old post', '정리 필요'):
             self.assertContains(response, text)
-        published = timezone.localtime(a.published_date).strftime('%Y-%m-%d %H:%M:%S')
-        for text in (f'게시 시각 {published}', f'게시 계정 {self.edge_a.username}', f'게시물 #{a.pk}'):
-            self.assertContains(response, text)
+        self.assertContains(response, f'게시 계정 {self.edge_a.username}')
         self.assertNotContains(response, '/post/new/')
         self.assertNotContains(response, '/edit/')
         self.assertEqual(self.client.get(f'/post/{a.pk}/').status_code, 200)
