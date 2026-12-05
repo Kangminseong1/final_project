@@ -69,14 +69,25 @@ final class Labels {
         }
     }
 
-    /** 상태 배지의 문구와 배경을 채운다. */
+    /** 상태 배지의 문구, 글자색, 배경을 채운다(정리 필요 주황, 정리 완료 초록, 감지 기록 회색). */
     static void bindBadge(TextView badge, String status) {
         badge.setText(status(status));
+        int text;
         switch (status) {
-            case "todo": badge.setBackgroundResource(R.drawable.bg_badge_todo); break;
-            case "done": badge.setBackgroundResource(R.drawable.bg_badge_done); break;
-            default: badge.setBackgroundResource(R.drawable.bg_badge_detected); break;
+            case "todo":
+                badge.setBackgroundResource(R.drawable.bg_badge_todo);
+                text = R.color.badge_todo_text;
+                break;
+            case "done":
+                badge.setBackgroundResource(R.drawable.bg_badge_done);
+                text = R.color.badge_done_text;
+                break;
+            default:
+                badge.setBackgroundResource(R.drawable.bg_badge_detected);
+                text = R.color.badge_detected_text;
+                break;
         }
+        badge.setTextColor(badge.getContext().getColor(text));
     }
 
     /** ISO 8601 → 한국 시각 "MM-dd HH:mm". */

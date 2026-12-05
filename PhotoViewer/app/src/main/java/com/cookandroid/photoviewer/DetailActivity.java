@@ -67,7 +67,7 @@ public class DetailActivity extends AppCompatActivity {
             dateView.setText(Labels.time(post.getString("published_date")));
             targetsView.setText(Labels.targets(post.getJSONObject("targets")));
             if ("done".equals(status) && !post.isNull("completed_date")) {
-                completedView.setText("완료 " + Labels.time(post.getString("completed_date")));
+                completedView.setText(getString(R.string.detail_completed, Labels.time(post.getString("completed_date"))));
                 completedView.setVisibility(View.VISIBLE);
             } else {
                 completedView.setVisibility(View.GONE);
@@ -89,16 +89,19 @@ public class DetailActivity extends AppCompatActivity {
         openCamera.launch(intent);
     }
 
-    /** "미션 취소" → 확인 창 → A10 → 보드로 돌아간다. */
+    /** "미션 취소" → 확인 창(dialog_cancel.xml) → A10 → 보드로 돌아간다. */
     private void confirmCancel() {
-        new AlertDialog.Builder(this)
-                .setMessage("이 미션을 취소할까요? 스탬프는 주지 않아요")
-                .setPositiveButton("취소하기", (d, w) ->
-                        Background.run(this, () -> api.cancelMission(postId), result -> {
-                            Toast.makeText(this, "미션을 취소했어요", Toast.LENGTH_SHORT).show();
-                            finish();
-                        }))
-                .setNegativeButton("닫기", null)
-                .show();
+        View view = getLayoutInflater().inflate(R.layout.dialog_cancel, null);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(view).create();
+        view.findViewById(R.id.btnDialogClose).setOnClickListener(v -> dialog.dismiss());
+        view.findViewById(R.id.btnDialogCancel).setOnClickListener(v -> {
+            dialog.dismiss();
+            Background.run(this, () -> api.cancelMission(postId), result -> {
+                Toast.makeText(this, R.string.cancel_done, Toast.LENGTH_SHORT).show();
+                finish();
+            });
+        });
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
     }
 }

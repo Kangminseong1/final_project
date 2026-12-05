@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 화면 구성도(390×844 휴대폰 화면)의 간격·크기·글자 크기 -->
+<resources>
+    <!-- 간격 -->
+    <dimen name="screen_side">16dp</dimen>
+    <dimen name="screen_top">24dp</dimen>
+    <dimen name="gap_board">12dp</dimen>
+    <dimen name="gap_detail">14dp</dimen>
+    <dimen name="gap_small">6dp</dimen>
+
+    <!-- 모서리 -->
+    <dimen name="radius_field">10dp</dimen>
+    <dimen name="radius_card">12dp</dimen>
+    <dimen name="radius_photo">8dp</dimen>
+    <dimen name="radius_badge">6dp</dimen>
+
+    <!-- 높이 -->
+    <dimen name="touch_min">44dp</dimen>
+    <dimen name="input_height">48dp</dimen>
+    <dimen name="button_large">52dp</dimen>
+    <dimen name="button_verify">56dp</dimen>
+    <dimen name="thumb_height">150dp</dimen>
+    <dimen name="detail_photo_height">240dp</dimen>
+    <dimen name="alert_photo_width">96dp</dimen>
+    <dimen name="alert_photo_height">72dp</dimen>
+    <dimen name="shutter_size">72dp</dimen>
+    <dimen name="logo_size">64dp</dimen>
+
+    <!-- 글자 크기 -->
+    <dimen name="text_login_title">26sp</dimen>
+    <dimen name="text_detail_title">24sp</dimen>
+    <dimen name="text_camera_status">26sp</dimen>
+    <dimen name="text_targets">18sp</dimen>
+    <dimen name="text_card_title">17sp</dimen>
+    <dimen name="text_button_large">17sp</dimen>
+    <dimen name="text_alert_title">16sp</dimen>
+    <dimen name="text_input">16sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_label">14sp</dimen>
+    <dimen name="text_small">13sp</dimen>
+</resources>
