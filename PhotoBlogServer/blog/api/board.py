@@ -14,12 +14,13 @@ def alert(request):
     found = current_alert(family_of(request.user))
     if found is None:
         return Response([])
-    post, total = found
+    post, total, notify = found
     data = PostSerializer(post, context={'request': request}).data
     return Response([{
         'post_id': post.id,
         'targets': post.targets,
         'total': total,
+        'notify': notify,
         'image': data['image'],
         'detected_date': data['published_date'],
     }])

@@ -57,6 +57,7 @@ class ServerConsoleTests(BaseTestCase):
         self.assertEqual(response.status_code, 200)
         for text in ('가정A', '가정B', '가정 없음', 'book 2', 'cup 1', 'old post', '정리 필요'):
             self.assertContains(response, text)
+        self.assertContains(response, f'게시 계정 {self.edge_a.username}')
         self.assertNotContains(response, '/post/new/')
         self.assertNotContains(response, '/edit/')
         self.assertEqual(self.client.get(f'/post/{a.pk}/').status_code, 200)
