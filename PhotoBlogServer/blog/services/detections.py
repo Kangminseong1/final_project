@@ -4,7 +4,8 @@ from django.utils import timezone
 from ..models import Post
 from ..scope import current_detection, todo_missions
 
-ALERT_THRESHOLD = 3
+ALERT_THRESHOLD = 3     # 이 개수부터 푸시 알림(notify)
+DISPLAY_THRESHOLD = 1   # 이 개수부터 교육자 보드에 카드로 보임
 
 
 def save_detection(family, author, data):
@@ -27,4 +28,6 @@ def current_alert(family):
     if post is None or todo_missions(family).exists():
         return None
     total = sum(post.targets.values())
-    return (post, total) if total >= ALERT_THRESHOLD else None
+    if total < DISPLAY_THRESHOLD:
+        return None
+    return post, total, total >= ALERT_THRESHOLD

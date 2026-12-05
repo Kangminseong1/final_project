@@ -13,6 +13,7 @@ class ChangeDetection:
         self.allowed_classes = set(cfg["allowed_classes"])
         self.roi = cfg.get("roi", [0.0, 0.0, 1.0, 1.0])
         self.leave_delay = cfg.get("leave_delay_sec", 10)   # 사람 없이 같은 구성이 이어져야 하는 시간
+        self.tag = cfg.get("tag", "")              # 제목 앞에 붙이는 식별 문자열. 비우면 붙이지 않는다
         self.candidate = None                      # 지금 지켜보는 구성
         self.since = time.monotonic()              # candidate를 처음 본 시각
         self.prev = None                           # 직전에 게시한 구성
@@ -56,6 +57,8 @@ class ChangeDetection:
         targets = dict(sorted(targets.items()))
         title = ", ".join(f"{k} {v}" for k, v in targets.items()) or "empty"
         text = f"감지: {title}"
+        if self.tag:
+            title = f"[{self.tag}] {title}"
         h, w = crop.shape[:2]                               # 3.3절 E-8
         if w > 640:
             crop = cv2.resize(crop, (640, round(h * 640 / w)), interpolation=cv2.INTER_AREA)
@@ -65,4 +68,7 @@ class ChangeDetection:
                                   "targets": json.dumps(targets, ensure_ascii=False)},
                             files={"image": ("detected.jpg", jpg, "image/jpeg")},
                             headers=self.headers)
-        print(f"[edge] {title} -> {res.status_code}")
+        post = res.json() if res.ok else {}                 # 게시 증빙: 시각·경로·서버·게시물 번호
+        print(f"[edge] {time.strftime('%Y-%m-%d %H:%M:%S')}  {pathlib.Path(__file__).resolve()}")
+        print(f"[edge] {self.host}  post #{post.get('id', '-')}  \"{title}\" -> {res.status_code}"
+              f"  published {str(post.get('published_date', '-'))[:19]}")

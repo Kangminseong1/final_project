@@ -24,7 +24,6 @@ import org.json.JSONArray;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -120,7 +119,7 @@ public class MainActivity extends AppCompatActivity {
             alertCard.setVisibility(View.GONE);
             AlertNotifier.cancelAlert(this);
             AlertState.clear();
-            Toast.makeText(this, "미션을 만들었어요", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.alert_created, Toast.LENGTH_SHORT).show();
             if (tabStatus.getSelectedTabPosition() == 0) {
                 refresh();
             } else {
@@ -132,7 +131,7 @@ public class MainActivity extends AppCompatActivity {
     /** A9 → 요약 배너와 역할 분기, A3(현재 탭) → 목록. */
     private void refresh() {
         Background.run(this, api::getSummary, summary -> {
-            textSummary.setText(String.format(Locale.KOREA, "남은 미션 %d건 · 오늘 스탬프 %d개 · 누적 %d개",
+            textSummary.setText(getString(R.string.board_summary,
                     summary.getInt("todo_count"), summary.getInt("today_stamps"), summary.getInt("total_stamps")));
             Session.setRole(this, summary.getString("role"));
             applyRole();
@@ -173,9 +172,10 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         alertImage.setImageBitmap(alert.image);
-        alertTitle.setText("물건 " + alert.total + "개가 쌓였어요");
+        alertTitle.setText(getString(alert.notify ? R.string.alert_title : R.string.alert_title_below,
+                alert.total));
         alertTargets.setText(Labels.targets(alert.targets));
-        alertTime.setText(Labels.time(alert.detectedDate) + " 감지");
+        alertTime.setText(getString(R.string.alert_time, Labels.time(alert.detectedDate)));
         alertCard.setVisibility(View.VISIBLE);
     }
 

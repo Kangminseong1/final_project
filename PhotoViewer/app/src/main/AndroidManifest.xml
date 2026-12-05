@@ -28,7 +28,9 @@
             android:name=".MainActivity"
             android:launchMode="singleTop" />
         <activity android:name=".DetailActivity" />
-        <activity android:name=".CameraActivity" />
+        <activity
+            android:name=".CameraActivity"
+            android:theme="@style/Theme.PhotoViewer.Camera" />
         <service
             android:name=".AlertService"
             android:exported="false"

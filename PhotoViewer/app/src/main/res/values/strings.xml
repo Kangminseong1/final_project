@@ -1,3 +1,49 @@
 <resources>
     <string name="app_name">정리정돈 스탬프</string>
+
+    <!-- 로그인 -->
+    <string name="login_logo">정</string>
+    <string name="login_subtitle">교육자와 아이가 같은 앱으로 로그인합니다</string>
+    <string name="login_id">아이디</string>
+    <string name="login_password">비밀번호</string>
+    <string name="login_button">로그인</string>
+
+    <!-- 미션 보드 -->
+    <string name="board_refresh">새로고침</string>
+    <string name="board_logout">로그아웃</string>
+    <string name="board_summary">남은 미션 %1$d건 · 오늘 스탬프 %2$d개 · 누적 %3$d개</string>
+    <string name="board_tab_todo">할 일</string>
+    <string name="board_tab_done">완료</string>
+    <string name="board_search_hint">제목 검색</string>
+    <string name="board_search">검색</string>
+    <string name="photo_thumb">미션 사진</string>
+
+    <!-- 알림 카드 -->
+    <string name="alert_photo">감지 사진</string>
+    <string name="alert_title">물건 %1$d개가 쌓였어요</string>
+    <string name="alert_title_below">물건 %1$d개가 있어요</string>
+    <string name="alert_time">%1$s 감지</string>
+    <string name="alert_create">미션 생성</string>
+    <string name="alert_created">미션을 만들었어요</string>
+
+    <!-- 미션 상세 -->
+    <string name="detail_photo">미션 사진</string>
+    <string name="detail_targets_label">정리 대상</string>
+    <string name="detail_completed">완료 %1$s</string>
+    <string name="detail_verify">정리 완료 인증</string>
+    <string name="detail_cancel">미션 취소</string>
+    <string name="cancel_confirm">이 미션을 취소할까요? 스탬프는 주지 않아요</string>
+    <string name="cancel_close">닫기</string>
+    <string name="cancel_ok">취소하기</string>
+    <string name="cancel_done">미션을 취소했어요</string>
+
+    <!-- 인증 카메라 -->
+    <string name="camera_targets">정리 대상: %1$s</string>
+    <string name="camera_hint_start">한 화면에 모두 담고 찍기를 눌러 주세요</string>
+    <string name="camera_hint_sending">확인하는 중…</string>
+    <string name="camera_hint_retry">모두 한 화면에 담고 다시 찍어 보세요</string>
+    <string name="camera_hint_matched">확인했어요</string>
+    <string name="camera_shutter">찍기</string>
+    <string name="stamp_message">정리 완료!\n스탬프 %1$d개를 받았어요</string>
+    <string name="stamp_ok">확인</string>
 </resources>

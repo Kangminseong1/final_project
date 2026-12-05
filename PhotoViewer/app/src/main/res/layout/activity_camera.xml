@@ -1,47 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-
+<!-- 인증 카메라 (화면 구성도: 아이 4번 화면) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/camera_ground"
+    android:fitsSystemWindows="true"
     tools:context=".CameraActivity">
+
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <!-- 위: 결과 표시 띠 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="30dp"
-        android:background="#80000000"
+        android:background="@color/camera_band"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="28dp"
+        android:paddingBottom="16dp">
         <TextView
             android:id="@+id/statusText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
-            android:textSize="22sp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/text_camera_status"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/hintText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp" />
+            android:layout_marginTop="4dp"
+            android:textColor="@color/camera_hint"
+            android:textSize="@dimen/text_body" />
     </LinearLayout>
+
+    <!-- 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnShutter"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        style="@style/Stamp.Button.Shutter"
+        android:layout_width="@dimen/shutter_size"
+        android:layout_height="@dimen/shutter_size"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="40dp"
+        android:layout_marginBottom="36dp"
         android:enabled="false"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:padding="0dp"
-        android:text="찍기"
-        app:cornerRadius="36dp" />
+        android:text="@string/camera_shutter" />
 </FrameLayout>

@@ -21,19 +21,26 @@ class RoleTests(BaseTestCase):
 
 
 class AlertTests(BaseTestCase):
-    def test_total_below_threshold_is_empty(self):
-        publish(client_of(self.edge_a), {'book': 1, 'cup': 1})
+    def test_empty_is_empty(self):
+        publish(client_of(self.edge_a), {})
         self.assertEqual(client_of(self.educator_a).get(ALERT).json(), [])
+
+    def test_below_threshold_is_shown_without_notify(self):
+        publish(client_of(self.edge_a), {'book': 1, 'cup': 1})
+        alerts = client_of(self.educator_a).get(ALERT).json()
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual((alerts[0]['total'], alerts[0]['notify']), (2, False))
 
     def test_total_three_gives_one_alert(self):
         publish(client_of(self.edge_a), {'book': 2, 'cup': 1})
         post = Post.objects.get()
         alerts = client_of(self.educator_a).get(ALERT).json()
         self.assertEqual(len(alerts), 1)
-        self.assertEqual(set(alerts[0]), {'post_id', 'targets', 'total', 'image', 'detected_date'})
+        self.assertEqual(set(alerts[0]),
+                         {'post_id', 'targets', 'total', 'notify', 'image', 'detected_date'})
         self.assertEqual(alerts[0]['post_id'], post.id)
         self.assertEqual(alerts[0]['targets'], {'book': 2, 'cup': 1})
-        self.assertEqual(alerts[0]['total'], 3)
+        self.assertEqual((alerts[0]['total'], alerts[0]['notify']), (3, True))
 
     def test_alert_comes_back_after_mission_done(self):
         edge, educator = client_of(self.edge_a), client_of(self.educator_a)

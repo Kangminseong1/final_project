@@ -1,82 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 미션 상세 (화면 구성도: 교육자 4·5번, 아이 3번 화면) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/ground"
+    android:fitsSystemWindows="true">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:paddingTop="30dp">
-
-        <ImageView
-            android:id="@+id/imageDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:adjustViewBounds="true" />
-
-        <TextView
-            android:id="@+id/textDetailTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="12dp"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_side"
+            android:paddingVertical="@dimen/screen_top">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/imageDetail"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/detail_photo_height"
+                android:background="@drawable/bg_photo_large"
+                android:contentDescription="@string/detail_photo"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/ShapePhotoLarge" />
+
             <TextView
-                android:id="@+id/textDetailBadge"
-                style="@style/Badge" />
-            <TextView
-                android:id="@+id/textDetailDate"
-                android:layout_width="wrap_content"
+                android:id="@+id/textDetailTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="8dp"
-                android:textSize="12sp"
-                android:textColor="?android:attr/textColorSecondary" />
+                android:layout_marginTop="@dimen/gap_detail"
+                android:textColor="@color/ink"
+                android:textSize="@dimen/text_detail_title"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_detail"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/textDetailBadge"
+                    style="@style/Badge.Large" />
+                <TextView
+                    android:id="@+id/textDetailDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textColor="@color/ink_muted"
+                    android:textSize="@dimen/text_label" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/textCompleted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_detail"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/badge_done_text"
+                android:textSize="@dimen/text_label"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_detail"
+                android:background="@drawable/bg_targets"
+                android:orientation="vertical"
+                android:padding="14dp">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/detail_targets_label"
+                    android:textColor="@color/ink_muted"
+                    android:textSize="@dimen/text_small" />
+                <TextView
+                    android:id="@+id/textTargets"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/ink"
+                    android:textSize="@dimen/text_targets"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 버튼을 화면 아래쪽에 둔다 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVerify"
+                style="@style/Stamp.Button.Child"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/detail_verify"
+                android:visibility="gone"
+                app:icon="@drawable/ic_camera" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancel"
+                style="@style/Stamp.Button.EducatorOutline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/detail_cancel"
+                android:visibility="gone" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/textCompleted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:text="정리 대상"
-            android:textSize="14sp"
-            android:textColor="?android:attr/textColorSecondary" />
-
-        <TextView
-            android:id="@+id/textTargets"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="18sp" />
-
-        <Button
-            android:id="@+id/btnVerify"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="정리 완료 인증"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btnCancel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="미션 취소"
-            android:visibility="gone" />
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</FrameLayout>

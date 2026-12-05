@@ -1,8 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 화면 구성도(디자인 캔버스)의 색. 화면은 밝은 테마 하나로 그린다. -->
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="badge_todo">#FFF57C00</color>
-    <color name="badge_done">#FF388E3C</color>
-    <color name="badge_detected">#FF757575</color>
+
+    <!-- 바탕과 글자 -->
+    <color name="ground">#FFF4F6F8</color>
+    <color name="surface">#FFFFFFFF</color>
+    <color name="ink">#FF1B2430</color>
+    <color name="ink_muted">#FF48535F</color>
+    <color name="ink_soft">#FF5D6A79</color>
+    <color name="line">#FFC9D2DC</color>
+    <color name="placeholder">#FFE3E8EE</color>
+    <color name="placeholder_line">#FF9AA6B4</color>
+
+    <!-- 역할 색: 교육자 파랑, 아이 분홍 -->
+    <color name="educator">#FF2A55C9</color>
+    <color name="child">#FFB8327C</color>
+
+    <!-- 상태 배지: 글자색 / 바탕색 -->
+    <color name="badge_todo_text">#FF8A520A</color>
+    <color name="badge_todo_bg">#FFFBEDD6</color>
+    <color name="badge_done_text">#FF1F6B3F</color>
+    <color name="badge_done_bg">#FFDDF2E4</color>
+    <color name="badge_detected_text">#FF48535F</color>
+    <color name="badge_detected_bg">#FFE3E8EE</color>
+
+    <!-- 인증 카메라 -->
+    <color name="camera_ground">#FF20262E</color>
+    <color name="camera_band">#99000000</color>
+    <color name="camera_hint">#FFE4E9EF</color>
+    <color name="camera_off">#FF5D6A79</color>
+    <color name="dialog_dim">#8C000000</color>
 </resources>
