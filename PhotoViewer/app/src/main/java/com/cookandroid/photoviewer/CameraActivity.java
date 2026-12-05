@@ -3,6 +3,7 @@ package com.cookandroid.photoviewer;
 import android.Manifest;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -54,11 +55,11 @@ public class CameraActivity extends AppCompatActivity {
         rewardPoints = getIntent().getIntExtra("reward_points", 1);
         try {
             JSONObject targets = new JSONObject(getIntent().getStringExtra("targets"));
-            statusText.setText("정리 대상: " + Labels.targets(targets));
+            statusText.setText(getString(R.string.camera_targets, Labels.targets(targets)));
         } catch (JSONException e) {
             throw new RuntimeException(e);
         }
-        hintText.setText("한 화면에 모두 담고 찍기를 눌러 주세요");
+        hintText.setText(R.string.camera_hint_start);
         btnShutter.setOnClickListener(v -> shoot());
         requestCamera.launch(Manifest.permission.CAMERA);
     }
@@ -84,25 +85,33 @@ public class CameraActivity extends AppCompatActivity {
             return;
         }
         btnShutter.setEnabled(false);
-        hintText.setText("확인하는 중…");
+        hintText.setText(R.string.camera_hint_sending);
         Background.run(this, () -> api.complete(postId, toJpeg(frame)), this::showResult);
     }
 
     private void showResult(JSONObject result) throws JSONException {
         statusText.setText(Labels.progress(result.getJSONObject("detected"), result.getJSONObject("targets")));
         if (!result.getBoolean("matched")) {
-            hintText.setText("모두 한 화면에 담고 다시 찍어 보세요");
+            hintText.setText(R.string.camera_hint_retry);
             btnShutter.setEnabled(true);
             return;
         }
-        new AlertDialog.Builder(this)
-                .setMessage(String.format("정리 완료! 스탬프 %d개를 받았어요", rewardPoints))
-                .setCancelable(false)
-                .setPositiveButton("확인", (d, w) -> {
-                    setResult(RESULT_OK);
-                    finish();
-                })
-                .show();
+        hintText.setText(R.string.camera_hint_matched);
+        showStamp();
+    }
+
+    /** 스탬프 획득 알림(dialog_stamp.xml). 확인을 누르면 RESULT_OK로 닫는다. */
+    private void showStamp() {
+        View view = getLayoutInflater().inflate(R.layout.dialog_stamp, null);
+        ((TextView) view.findViewById(R.id.textStamp)).setText(getString(R.string.stamp_message, rewardPoints));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(view).setCancelable(false).create();
+        view.findViewById(R.id.btnStampOk).setOnClickListener(v -> {
+            dialog.dismiss();
+            setResult(RESULT_OK);
+            finish();
+        });
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
     }
 
     /** 긴 변을 PHOTO_MAX_SIDE로 줄여 JPEG로 만든다. */

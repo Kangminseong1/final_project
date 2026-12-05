@@ -6,7 +6,7 @@
 - 아이는 미션을 보고 사진으로 인증하기만 한다(고정된 결정 7). 앱에는 글을 쓰거나 게시물을 고치는 화면이 없다.
 - 가정마다 엣지 카메라는 한 대다(고정된 결정 9). 앱에는 구역 구분이 없고, 알림은 많아야 1건이다.
 - 서버는 여러 가정을 나눠 관리하지만(고정된 결정 10) 가정 범위는 토큰으로 서버가 정한다. 앱에는 가정을 다루는 화면·필드·요청이 없다.
-- **화면 구성도(초안)**: [정리정돈 앱 화면 구성도](https://claude.ai/artifact/L8eDxrN6NLbptsVSVTJpH9) — 디자인 캔버스에 교육자 페이지(로그인, 기기 알림, 미션 보드+알림 카드, 미션 상세 할 일·완료)와 아이 페이지(로그인, 미션 보드, 미션 상세, 인증 카메라 부족·일치, 완료 탭)를 나눠 휴대폰 크기(390×844)로 그렸다. 화면 사이 링크로 흐름을 눌러 볼 수 있다. 원본은 `design/project/`에 화면마다 `.dc.html` 한 개와 배치 정보 `canvas.json`으로 저장해 두었다(캔버스 편집기의 런타임 `support.js`를 쓰므로 브라우저에서 바로 열리지는 않는다).
+- **화면 구성도(확정)**: [정리정돈 앱 화면 구성도](https://claude.ai/artifact/L8eDxrN6NLbptsVSVTJpH9) — 디자인 캔버스에 교육자 페이지(로그인, 기기 알림, 미션 보드+알림 카드, 미션 상세 할 일·완료)와 아이 페이지(로그인, 미션 보드, 미션 상세, 인증 카메라 부족·일치, 완료 탭)를 나눠 휴대폰 크기(390×844)로 그렸다. 화면 사이 링크로 흐름을 눌러 볼 수 있다. 앱 화면의 배치·색·글자 크기·문구는 이 구성도를 따른다(1장, 10.3). 원본은 `design/project/`에 화면마다 `.dc.html` 한 개와 배치 정보 `canvas.json`으로 저장해 두었다(캔버스 편집기의 런타임 `support.js`를 쓰므로 브라우저에서 바로 열리지는 않는다).
 - **UI 흐름도**: [정리정돈 앱 UI 흐름도](https://claude.ai/artifact/JsWULP2Pbkz1QSYxHWeSVc) (원본 `ui_flow.html`) — 다섯 화면과 앱 밖 진입(앱 실행·푸시 알림·`AlertService`), 이동마다 부르는 API, `role`에 따른 교육자·아이 분기를 그리고, 시나리오 A~D와 진입·로그아웃을 골라 흐름과 화면 와이어프레임을 강조해 볼 수 있게 했다.
 - 예외 처리(네트워크 실패, 재시도, 권한 거부, 토큰 만료)는 설계하지 않는다. 응답 코드가 기대와 다르면 지금 코드처럼 토스트 한 줄로 코드만 보여준다.
 
@@ -34,16 +34,34 @@
 
 ## 1. 화면별 구성
 
-요구조건 4.1의 다섯 화면이다. 화면마다 구성 요소를 표로 적고, 동작은 표 아래에 적는다. 화면 모양은 [정리정돈 앱 UI 흐름도](https://claude.ai/artifact/JsWULP2Pbkz1QSYxHWeSVc)의 "화면별 모습"에서 볼 수 있다.
+요구조건 4.1의 다섯 화면이다. 화면마다 구성 요소를 표로 적고, 동작은 표 아래에 적는다. 화면 모양은 [정리정돈 앱 화면 구성도](https://claude.ai/artifact/L8eDxrN6NLbptsVSVTJpH9)(교육자 5화면, 아이 6화면)를 따른다. 화면 이동은 [정리정돈 앱 UI 흐름도](https://claude.ai/artifact/JsWULP2Pbkz1QSYxHWeSVc)에서 볼 수 있다.
+
+### 1.0 공통 모양
+
+화면 구성도의 값을 `res/values`에 모았다. 화면은 밝은 테마 하나(`Theme.Material3.Light.NoActionBar`)로 그리고, 인증 카메라만 어두운 바탕(`Theme.PhotoViewer.Camera`)이다. 상태 표시줄과 겹치지 않도록 각 화면의 바깥 `FrameLayout`에 `fitsSystemWindows`를 둔다.
+
+| 항목 | 값 | 리소스 |
+| :--- | :--- | :--- |
+| 바탕 · 카드 · 글자 | `#F4F6F8` · `#FFFFFF` · `#1B2430`, 보조 글자 `#48535F`, 테두리 `#C9D2DC` | `colors.xml` `ground`·`surface`·`ink`·`ink_muted`·`line` |
+| 역할 색 | 교육자 파랑 `#2A55C9`(알림 카드 테두리, "미션 생성", "미션 취소"), 아이 분홍 `#B8327C`("정리 완료 인증", 스탬프 대화상자) | `educator`, `child` |
+| 상태 배지 | "정리 필요" 글자 `#8A520A`·바탕 `#FBEDD6`, "정리 완료" `#1F6B3F`·`#DDF2E4`, "감지 기록" `#48535F`·`#E3E8EE`. 굵은 13sp, 모서리 6dp | `badge_*`, `bg_badge_*.xml`, `Labels.bindBadge` |
+| 간격 · 모서리 | 화면 옆 16dp, 위 24dp, 보드 줄 사이 12dp, 상세 줄 사이 14dp. 입력창·배너 10dp, 카드·큰 버튼 12dp, 사진 8dp(상세 12dp) | `dimens.xml` |
+| 글자 크기 | 로그인 제목 26, 상세 제목 24, 카메라 결과 26, 정리 대상 18, 카드 제목 17, 본문 15, 라벨 14, 작은 글자 13 (sp) | `dimens.xml` `text_*` |
+| 버튼 | 흰 바탕 회색 테두리(새로고침·로그아웃·검색·닫기), 짙은 바탕(로그인), 파랑 바탕(미션 생성·취소하기), 흰 바탕 파랑 테두리(미션 취소), 분홍 바탕(정리 완료 인증·확인), 흰 고리(셔터). 높이 44dp 이상 | `themes.xml` `Stamp.Button.*` |
+| 사진 자리 | 사진이 오기 전에는 회색 바탕에 점선 테두리 | `bg_photo.xml`, `bg_photo_large.xml` |
 
 ### 1.1 로그인 (`LoginActivity`, 신규) — C-1
 
+위에서 아래 순서다. 옆 여백 28dp, 위 여백 96dp.
+
 | 요소 | 뷰 | 내용 |
 | :--- | :--- | :--- |
-| 앱 이름 | `TextView` | "정리정돈 스탬프" |
-| 아이디 | `EditText editUsername` | 한 줄 입력 |
-| 비밀번호 | `EditText editPassword` | `inputType="textPassword"` |
-| 로그인 버튼 | `Button btnLogin` | 누르면 A1 |
+| 로고 | `TextView` (`bg_logo`) | 64dp 짙은 사각형(모서리 16dp)에 흰 "정" |
+| 앱 이름 | `TextView` | "정리정돈 스탬프", 26sp 굵게 |
+| 안내 | `TextView` | "교육자와 아이가 같은 앱으로 로그인합니다", 14sp 보조 글자 |
+| 아이디 | 라벨 `TextView` + `EditText editUsername` | 라벨 14sp, 입력창 48dp(`Stamp.Input`) |
+| 비밀번호 | 라벨 `TextView` + `EditText editPassword` | `inputType="textPassword"` |
+| 로그인 버튼 | `Button btnLogin` (`Stamp.Button.Dark`) | 짙은 바탕 52dp, 누르면 A1 |
 
 - 앱의 LAUNCHER다. `onCreate`에서 `Session`에 토큰이 있으면 화면을 그리지 않고 바로 `MainActivity`로 가고 자신은 `finish()`한다.
 - 로그인 버튼 → A1(폼 `username`, `password`) → 200이면 `token`을 `Session`에 저장 → `MainActivity` 시작 → `finish()`.
@@ -56,12 +74,12 @@
 
 | 번호 | 요소 | 뷰 | 보이는 내용 | 보이는 조건 | 요구조건 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| ⓪ | 상단 버튼 줄 | `Button` 2개 | 왼쪽 "새로고침", 오른쪽 "로그아웃" | 항상 | C-1 |
-| ① | 요약 배너 | `TextView textSummary` | "남은 미션 1건 · 오늘 스탬프 0개 · 누적 0개" | 항상 | C-6 |
-| ② | 알림 카드 | `MaterialCardView alertCard` | 사진, "물건 3개가 쌓였어요", 정리 대상, 감지 시각, "미션 생성" 버튼(1.3) | 교육자이고 알림이 있을 때 | C-2, C-3 |
-| ③ | 탭 | `TabLayout tabStatus` | `할 일` / `완료` | 항상 | C-4 |
-| ④ | 검색창 | `EditText searchText` + `Button` | "제목 검색", "검색" | 항상 | C-5 |
-| ⑤ | 미션 카드 목록 | `RecyclerView`, 항목 `item_image.xml` | 썸네일, 제목(예: `book 2, cup 1`), 상태 배지, 날짜 | 항상 | C-4 |
+| ⓪ | 상단 버튼 줄 | `Button` 2개 (`Stamp.Button.Outline`) | 양 끝에 "새로고침", "로그아웃" | 항상 | C-1 |
+| ① | 요약 배너 | `TextView textSummary` (`bg_banner`) | 흰 바탕 15sp "남은 미션 1건 · 오늘 스탬프 0개 · 누적 0개" | 항상 | C-6 |
+| ② | 알림 카드 | `MaterialCardView alertCard` | 파랑 2dp 테두리. 사진 96×72dp, "물건 3개가 쌓였어요"(16sp 굵게), 정리 대상, 감지 시각, 아래에 파랑 "미션 생성" 버튼(1.3) | 교육자이고 알림이 있을 때 | C-2, C-3 |
+| ③ | 탭 | `TabLayout tabStatus` (`Stamp.Tabs`) | `할 일` / `완료`, 선택된 탭에 짙은 3dp 밑줄, 아래 1dp 구분선 | 항상 | C-4 |
+| ④ | 검색창 | `EditText searchText` + `Button` | 44dp 입력창 "제목 검색", 오른쪽 "검색" | 항상 | C-5 |
+| ⑤ | 미션 카드 목록 | `RecyclerView`, 항목 `item_image.xml` | 흰 카드(테두리, 모서리 12dp)에 썸네일 150dp, 제목 17sp 굵게(예: `book 2, cup 1`), 상태 배지와 날짜 | 항상 | C-4 |
 
 - **알림 카드의 표시**: 교육자이고 서비스가 받은 마지막 A6 응답에 알림이 있을 때만 `VISIBLE`이다(4.4).
 - **상단 버튼 줄**: 지금의 "동기화" / "새로운 이미지 게시" 줄을 그대로 쓴다. 왼쪽은 이름만 "새로고침"으로 바꾸고, 오른쪽 자리에 "로그아웃"을 둔다. 로그아웃 동작은 3.3.
@@ -69,10 +87,10 @@
 - **알림 카드**: 알림은 많아야 1건이므로 `activity_main.xml`에 카드 한 장(`MaterialCardView alertCard`)을 처음부터 넣어 두고 내용만 채운다. 목록이나 동적 추가는 쓰지 않는다. 카드 구성은 1.3.
 - **탭**: `com.google.android.material.tabs.TabLayout`(이미 의존성에 있는 `material`). `할 일` = A3 `?status=todo`, `완료` = A3 `?status=done`. `detected`(감지 기록)는 미션 보드에 보이지 않는다. 감지 기록은 교육자에게 알림 카드로만 보인다.
 - **검색**: 지금처럼 현재 탭에서 받아 둔 목록을 메모리에서 `title`에 검색어가 포함되는지(대소문자 무시)로 거른다. 탭을 바꾸면 검색어는 유지하고 새 목록에 다시 적용한다.
-- **상태 배지**: `todo` → "정리 필요"(주황 배경), `done` → "정리 완료"(초록 배경), `detected` → "감지 기록"(회색, 보드에는 나오지 않지만 매핑은 둔다).
+- **상태 배지**: `todo` → "정리 필요"(옅은 주황 바탕에 짙은 주황 글자), `done` → "정리 완료"(옅은 초록 바탕에 짙은 초록 글자), `detected` → "감지 기록"(회색, 보드에는 나오지 않지만 매핑은 둔다). 글자색과 바탕은 `Labels.bindBadge`가 넣는다(1.0).
 - 카드를 누르면 `DetailActivity`를 `id`만 넘겨 연다.
 - **목록 어댑터**: `ImageAdapter`와 `LinearLayoutManager`는 `onCreate`에서 한 번만 만든다. 목록을 새로 받거나 검색어를 바꾸면 어댑터의 리스트만 바꾸고 `notifyDataSetChanged()`를 부른다.
-- **썸네일**: 목록 사진은 `inSampleSize = 2`로 줄여 디코딩한다(엣지 사진은 가로 640px 이하라 약 320px, 카드 높이 200dp에 충분하다). 받은 썸네일은 `MainActivity`의 `Map<String, Bitmap>`(키는 사진 URL)에 두고, 다시 불러올 때 이미 있는 URL은 받지 않는다. `todo`·`done` 미션의 사진은 바뀌지 않기 때문이다(덮어쓰기는 보드에 나오지 않는 `detected`에만 있다). 캐시는 화면과 함께 사라지고 로그아웃하면 비워진다.
+- **썸네일**: 목록 사진은 `inSampleSize = 2`로 줄여 디코딩한다(엣지 사진은 가로 640px 이하라 약 320px, 카드의 썸네일 높이 150dp에 충분하다). 받은 썸네일은 `MainActivity`의 `Map<String, Bitmap>`(키는 사진 URL)에 두고, 다시 불러올 때 이미 있는 URL은 받지 않는다. `todo`·`done` 미션의 사진은 바뀌지 않기 때문이다(덮어쓰기는 보드에 나오지 않는 `detected`에만 있다). 캐시는 화면과 함께 사라지고 로그아웃하면 비워진다.
 - 상태 줄 `textView`("이미지 로드 성공!")와 "Download" 토스트, 쓰지 않는 권한 상수는 없앤다. 요약 배너와 목록이 대신한다.
 - **새로고침 시점**: `onResume`(처음 진입, 상세에서 돌아올 때, 알림을 눌러 돌아올 때), 탭 전환, 새로고침 버튼, 미션 생성 직후. 매번 A9 → 요약 배너, A3(현재 탭) → 목록을 부른다.
 - 교육자이면 `onResume`에서 서비스가 가진 마지막 알림으로 카드를 바로 그리고, 서비스에 "지금 조회"를 요청한다(4.4). 보드가 A6을 직접 부르지는 않는다.
@@ -101,13 +119,13 @@
 
 | 순서 | 요소 | 뷰 | 보이는 내용 | 보이는 조건 |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | 사진 | `ImageView imageDetail` | 미션 사진(원본 크기로 디코딩) | 항상 |
-| 2 | 제목 | `TextView` | `title`(예: `book 2, cup 1`) | 항상 |
-| 3 | 상태 배지 · 날짜 | `TextView` 2개 | "정리 필요" 또는 "정리 완료", `published_date` | 항상 |
-| 4 | 정리 대상 | `TextView textTargets` | "정리 대상" 제목 아래 "책 2개, 컵 1개" | 항상 |
-| 5 | 완료 시각 | `TextView textCompleted` | "완료 11-16 10:40" 형식 | `done` |
-| 6 | "정리 완료 인증" | `Button btnVerify` | 누르면 인증 카메라 | `todo`이고 아이 |
-| 7 | "미션 취소" | `Button btnCancel` | 누르면 확인 창 → A10 | `todo`이고 교육자 |
+| 1 | 사진 | `ShapeableImageView imageDetail` | 높이 240dp, 모서리 12dp, 미션 사진(원본 크기로 디코딩) | 항상 |
+| 2 | 제목 | `TextView` | `title`(예: `book 2, cup 1`), 24sp 굵게 | 항상 |
+| 3 | 상태 배지 · 날짜 | `TextView` 2개 | 14sp 배지 "정리 필요" 또는 "정리 완료", `published_date` | 항상 |
+| 4 | 완료 시각 | `TextView textCompleted` | 초록 14sp "완료 11-16 10:40" | `done` |
+| 5 | 정리 대상 | 흰 상자 안 라벨 + `TextView textTargets` | 13sp "정리 대상" 아래 18sp 굵게 "책 2개, 컵 1개" | 항상 |
+| 6 | "정리 완료 인증" | `MaterialButton btnVerify` (`Stamp.Button.Child`) | 화면 아래쪽, 분홍 56dp, 카메라 아이콘. 누르면 인증 카메라 | `todo`이고 아이 |
+| 7 | "미션 취소" | `MaterialButton btnCancel` (`Stamp.Button.EducatorOutline`) | 화면 아래쪽, 흰 바탕 파랑 테두리 52dp. 누르면 확인 창 → A10 | `todo`이고 교육자 |
 
 - `Intent`로는 `id`만 받고, `onCreate`와 카메라에서 돌아올 때 A4로 Post를 다시 받아 전부 그린다. 인증 뒤 바뀐 상태가 서버 값 그대로 바로 보인다.
 - **정리 대상**: `targets`를 한글 종류명으로 `"책 2개, 컵 1개"`.
@@ -115,7 +133,7 @@
 - **본문(`text`)은 보여주지 않는다.** `text`는 엣지가 쓴 감지 설명이고, 4.1의 상세 구성 요소에 들어 있지 않다.
 - **버튼**: `todo` 미션에서만, 계정에 따라 둘 중 하나가 보인다. `done` 미션에는 버튼이 없다.
   - "정리 완료 인증"(아이, `role == child`) → `CameraActivity`(`id`, `reward_points`, `targets`를 넘김).
-  - "미션 취소"(교육자, `role == educator`) → 확인 `AlertDialog` "이 미션을 취소할까요? 스탬프는 주지 않아요"(긍정 "취소하기", 부정 "닫기") → A10 `POST /api_root/Post/<id>/cancel/`(내용 없음) → 200이면 토스트 "미션을 취소했어요" → `finish()`로 미션 보드에 돌아간다. 보드의 `onResume`이 A9·A3를 다시 부르고 서비스에 "지금 조회"를 요청해, 미션이 `할 일`에서 빠지고 남은 미션 수가 줄며 알림 카드가 다시 나타날 수 있다(1.2, 4.4).
+  - "미션 취소"(교육자, `role == educator`) → 확인 창(`dialog_cancel.xml`: 흰 상자에 굵은 17sp "이 미션을 취소할까요? 스탬프는 주지 않아요", 오른쪽 아래 "닫기"·파랑 "취소하기") → A10 `POST /api_root/Post/<id>/cancel/`(내용 없음) → 200이면 토스트 "미션을 취소했어요" → `finish()`로 미션 보드에 돌아간다. 보드의 `onResume`이 A9·A3를 다시 부르고 서비스에 "지금 조회"를 요청해, 미션이 `할 일`에서 빠지고 남은 미션 수가 줄며 알림 카드가 다시 나타날 수 있다(1.2, 4.4).
 - **기존 기능의 처리**(요구조건 3.8): 기존 "삭제" 버튼과 확인 창 자리를 "미션 취소"가 그대로 쓴다. 다만 카메라 게이트(`verifyDelete`)는 거치지 않고, `DeletePost`(`DELETE` 요청)는 A10 호출로 바뀐다. "수정" 버튼, `verifyEdit`, `EditActivity` 호출은 없앤다.
 - 카메라가 `RESULT_OK`로 돌아오면 A4를 다시 부른다. 미션 보드는 자기 `onResume`에서 다시 불러오므로 상세가 결과 코드를 넘길 필요는 없다.
 
@@ -123,11 +141,11 @@
 
 | 위치 | 요소 | 뷰 | 보이는 내용 |
 | :--- | :--- | :--- | :--- |
-| 화면 전체 | 미리보기 | `PreviewView` | 후면 카메라 |
-| 위 첫 줄 | 결과 표시 | `TextView statusText` | 반투명 검정 띠에 큰 글씨. 정리 대상 또는 "책 2/2, 컵 0/1" |
-| 위 둘째 줄 | 안내 문구 | `TextView hintText` | 작은 글씨. 찍기 안내, "확인하는 중…", "모두 한 화면에 담고 다시 찍어 보세요" |
-| 아래 가운데 | 셔터 | `MaterialButton btnShutter` | 72dp 원형 "찍기" |
-| 화면 위에 띄움 | 스탬프 획득 알림 | `AlertDialog` | "정리 완료! 스탬프 1개를 받았어요", "확인" |
+| 화면 전체 | 미리보기 | `PreviewView` | 후면 카메라. 바탕과 상태 표시줄은 어두운 색 `#20262E` |
+| 위 첫 줄 | 결과 표시 | `TextView statusText` | 반투명 검정 띠에 흰 26sp 굵게. 정리 대상 또는 "책 2/2, 컵 0/1" |
+| 위 둘째 줄 | 안내 문구 | `TextView hintText` | 15sp. 찍기 안내, "확인하는 중…", "모두 한 화면에 담고 다시 찍어 보세요", 일치하면 "확인했어요" |
+| 아래 가운데 | 셔터 | `MaterialButton btnShutter` (`Stamp.Button.Shutter`) | 72dp 흰 4dp 고리에 "찍기". 꺼지면 회색 고리(`color/shutter_ring.xml`) |
+| 화면 위에 띄움 | 스탬프 획득 알림 | 대화상자 `dialog_stamp.xml` | 분홍 고리 안 체크 아이콘, 20sp 굵게 "정리 완료!" / "스탬프 1개를 받았어요", 분홍 "확인" |
 
 - `CameraSelector.DEFAULT_BACK_CAMERA`로 바꾼다. 카메라 권한 요청은 지금 코드 그대로 둔다. 미리보기는 화면이 열려 있는 동안 계속 살아 있다.
 - **자동 전송은 없다.** 지금 코드의 `Handler` 반복 예약(`sendFrame` `Runnable`, `onResume`/`onPause`의 예약·해제, `INTERVAL_MS`, `sentCount`)을 모두 없앤다. 서버로 가는 요청은 셔터를 누를 때 한 번뿐이다.
@@ -142,7 +160,7 @@
   - `matched == false`: `statusText`에 응답의 `targets` 키를 알파벳순으로 돌며 `"<한글 종류명> <detected>/<target>"`을 `", "`로 이어 쓴다. 예: `book`·`cup` → "책 2/2, 컵 0/1". 숫자는 응답 값을 그대로 쓰고 앱이 비교하지 않는다. `hintText`는 "모두 한 화면에 담고 다시 찍어 보세요", 셔터를 다시 켠다. 카메라는 열린 채로 둔다.
 - **일치**: `matched == true`이면
   1. `statusText`를 응답 기준으로 갱신한다(예: "책 2/2, 컵 1/1"). 셔터는 꺼진 채로 둔다.
-  2. 취소할 수 없는 `AlertDialog`로 "정리 완료! 스탬프 %d개를 받았어요"를 띄운다. 개수는 상세에서 넘겨받은 `reward_points`(A8 응답에는 없으므로).
+  2. `hintText`를 "확인했어요"로 바꾸고, 취소할 수 없는 스탬프 대화상자(`dialog_stamp.xml`)로 "정리 완료! 스탬프 %d개를 받았어요"를 띄운다. 개수는 상세에서 넘겨받은 `reward_points`(A8 응답에는 없으므로).
   3. "확인" → `setResult(RESULT_OK)` → `finish()` → 상세가 A4를 다시 불러 "정리 완료"로 바뀐다.
 - 사용자가 뒤로 가기로 나가면 아무 결과 없이 닫힌다(미션은 `todo` 그대로). 셔터를 한 번도 누르지 않았다면 아무것도 전송되지 않았다(요구조건 6장 4번).
 - 상세는 카메라에 `id`, `reward_points`, `targets`(JSON 문자열)를 넘긴다.
@@ -408,13 +426,18 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 | `java/.../AlertService.java` | 포그라운드 서비스. 30초 A6 조회, 새 알림 판단, 푸시 알림, `ACTION_POLL_NOW` 처리 (4.1~4.2) |
 | `java/.../AlertState.java` | 서비스와 보드가 나누는 공유 객체: `hadAlert`, `latest`, 리스너, `clear()` (4.4) |
 | `res/layout/activity_login.xml` | 아이디·비밀번호·로그인 버튼 |
-| `res/drawable/bg_badge_todo.xml`, `bg_badge_done.xml`, `bg_badge_detected.xml` | 상태 배지 배경(둥근 사각형) |
+| `res/drawable/bg_badge_todo.xml`, `bg_badge_done.xml`, `bg_badge_detected.xml` | 상태 배지 배경(옅은 색, 모서리 6dp) |
+| `res/values/dimens.xml` | 화면 구성도의 간격·모서리·높이·글자 크기 (1.0) |
+| `res/color/shutter_ring.xml` | 셔터 고리·글자 색(켜짐 흰색, 꺼짐 회색) |
+| `res/drawable/bg_banner.xml`, `bg_card.xml`, `bg_input.xml`, `bg_targets.xml`, `bg_logo.xml`, `bg_dialog.xml`, `bg_photo.xml`, `bg_photo_large.xml`, `bg_stamp_ring.xml` | 요약 배너, 미션 카드, 입력창, 정리 대상 상자, 로그인 로고, 대화상자, 사진 자리(점선), 스탬프 고리 |
+| `res/drawable/ic_camera.xml`, `ic_check.xml` | "정리 완료 인증" 버튼의 카메라 아이콘, 스탬프 대화상자의 체크 아이콘(선 아이콘) |
+| `res/layout/dialog_cancel.xml`, `dialog_stamp.xml` | 미션 취소 확인 창, 스탬프 획득 대화상자 |
 
 ### 7.2 고치는 파일
 
 | 파일 | 바뀌는 점 |
 | :--- | :--- |
-| `AndroidManifest.xml` | LAUNCHER를 `LoginActivity`로 옮김, 권한 `POST_NOTIFICATIONS`·`FOREGROUND_SERVICE`·`FOREGROUND_SERVICE_SPECIAL_USE` 추가, `<service android:name=".AlertService" android:exported="false" android:foregroundServiceType="specialUse">`와 그 안의 `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="30초마다 정리 알림 확인"/>` 추가, 저장공간 권한 3개(`WRITE`/`READ`/`MANAGE_EXTERNAL_STORAGE`) 삭제, `PostActivity`·`EditActivity` 항목 삭제, `MainActivity`에 `android:launchMode="singleTop"`, `android:allowBackup="false"`로 바꾸고 `dataExtractionRules`·`fullBackupContent` 속성 삭제(토큰이 백업으로 기기 밖에 복사되지 않게) |
+| `AndroidManifest.xml` | LAUNCHER를 `LoginActivity`로 옮김, 권한 `POST_NOTIFICATIONS`·`FOREGROUND_SERVICE`·`FOREGROUND_SERVICE_SPECIAL_USE` 추가, `<service android:name=".AlertService" android:exported="false" android:foregroundServiceType="specialUse">`와 그 안의 `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="30초마다 정리 알림 확인"/>` 추가, 저장공간 권한 3개(`WRITE`/`READ`/`MANAGE_EXTERNAL_STORAGE`) 삭제, `PostActivity`·`EditActivity` 항목 삭제, `MainActivity`에 `android:launchMode="singleTop"`, `CameraActivity`에 어두운 테마 `Theme.PhotoViewer.Camera`, `android:allowBackup="false"`로 바꾸고 `dataExtractionRules`·`fullBackupContent` 속성 삭제(토큰이 백업으로 기기 밖에 복사되지 않게) |
 | `res/xml/network_security_config.xml` | `base-config`의 평문 허용을 빼고, `domain-config`로 `10.0.2.2`(에뮬레이터 로컬 서버)만 평문 허용. 배포 서버는 https |
 | `app/build.gradle.kts` | `implementation(libs.constraintlayout)`와 테스트 의존성 3줄(`junit`, `ext-junit`, `espresso-core`) 삭제 — 초기 정리에서 반영함(`testInstrumentationRunner`도 삭제) |
 | `gradle/libs.versions.toml` | `constraintlayout`, `junit`, `junitVersion`, `espressoCore` 버전과 라이브러리 항목 삭제 — 초기 정리에서 반영함 |
@@ -425,11 +448,14 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 | `DetailActivity.java` | A4로 다시 그리기, 정리 대상·상태·완료 시각, 인증 버튼(아이), 삭제를 "미션 취소"(교육자, 확인 창 → A10)로 전환, 본문·수정·카메라 게이트 제거 |
 | `CameraActivity.java` | 후면 카메라, 셔터 버튼으로 한 장 A8 전송(토큰), 결과 표시, 스탬프 대화상자. `Handler` 반복 전송 제거 |
 | `res/layout/activity_main.xml` | 상단 버튼 줄(새로고침·로그아웃), 배너, 알림 카드 한 장(`alertCard`: 사진·제목·정리 대상·감지 시각·"미션 생성"), `TabLayout`. 상태 줄 `textView` 삭제 |
-| `res/layout/item_image.xml` | 상태 배지·날짜 줄 추가 |
+| `res/layout/item_image.xml` | 상태 배지·날짜 줄 추가, 흰 카드(테두리·모서리 12dp)와 썸네일 150dp |
 | `res/layout/activity_detail.xml` | 상태 배지·날짜 줄, 정리 대상, 완료 시각, 인증 버튼. 삭제 버튼(`btnDelete`)은 `btnCancel` "미션 취소"로 바꾸고, 본문·수정 버튼은 삭제 |
-| `res/layout/activity_camera.xml` | 결과 표시 글씨 키움, 안내 문구 줄(`hintText`) 추가, 아래 가운데 셔터 버튼(`btnShutter`) 추가 |
-| `res/values/colors.xml` | 배지 색(주황·초록·회색) |
-| `res/values/strings.xml` | `app_name`을 "정리정돈 스탬프"로, 화면 문구 |
+| `res/layout/activity_camera.xml` | 결과 표시 글씨 키움, 안내 문구 줄(`hintText`) 추가, 아래 가운데 셔터 버튼(`btnShutter`, 흰 고리) 추가, 어두운 바탕 |
+| `res/values/colors.xml` | 화면 구성도의 색: 바탕·글자·테두리, 역할 색(교육자 파랑·아이 분홍), 배지 글자색·바탕색, 카메라 색 (1.0) |
+| `res/values/strings.xml` | `app_name`을 "정리정돈 스탬프"로, 레이아웃과 코드의 화면 문구를 모두 이곳으로 |
+| `res/values/themes.xml` | 밝은 테마로 고정, 카메라 테마, 버튼 스타일 `Stamp.Button.*`, 입력창·탭·배지·사진 모서리 스타일 (1.0) |
+| `Labels.java` | `bindBadge`가 배지 글자색도 넣는다 |
+| `res/layout/activity_login.xml` | 로고·안내 문구·입력 라벨 추가, 화면 구성도의 크기와 버튼 모양 |
 
 ### 7.3 지우는 파일
 
@@ -535,6 +561,15 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 | `text`가 완료 전에는 엣지의 문자열이라 아이 메모처럼 보이는 문제 | 메모 기능을 없애는 것으로 해소. C-9와 A5가 빠졌고, `text`는 엣지가 쓴 감지 설명으로 정해졌다. 앱은 `text`를 보여주지도 고치지도 않는다(1.4) |
 | 로그아웃 버튼 | 채택. C-1에 들어갔고 3.3에 설계했다 |
 
+### 요구조건 밖 제안 — 화면 구성도에는 있으나 구현하지 않은 것
+
+화면 구성도를 앱에 반영하면서(10.3), 요구조건 4.1의 화면 구성 요소에 없는 아래 두 가지는 만들지 않았다. 필요하면 요구조건에 넣어 달라는 제안이다. 계약은 바뀌지 않는다.
+
+| 제안 | 화면 구성도의 위치 | 지금 앱 |
+| :--- | :--- | :--- |
+| 미션 상세 맨 위의 "미션 보드" 돌아가기 버튼 | 교육자 4·5번, 아이 3번 화면 | 없음. 기기의 뒤로 가기로 보드에 돌아간다 |
+| 할 일 목록이 비었을 때의 안내 문구("진행 중인 미션이 없어요. 알림 카드에서 미션을 만들 수 있어요.") | 교육자 3번 화면(미션 생성 전) | 없음. 빈 목록으로 보인다 |
+
 ### 서버 세션과 맞춰 볼 점 (계약 변경 아님)
 
 - 미디어 이미지 요청에도 토큰 헤더를 붙인다(3.2). 서버가 미디어를 인증 없이 내주더라도 문제는 없다.
@@ -564,6 +599,24 @@ ALERT_INTERVAL_MS = 30_000; TIMEOUT_MS = 10_000; PHOTO_MAX_SIDE = 640; PHOTO_JPE
 
 - **1단계 (상세 버튼: 정리 완료 인증·미션 취소)**: 2차 구현에서 반영함. `activity_detail.xml`에 `btnVerify`·`btnCancel`(처음엔 숨김). `DetailActivity`는 A4 응답이 `todo`일 때 아이에게 "정리 완료 인증", 교육자에게 "미션 취소"만 보이고 `done`이면 둘 다 숨긴다. "정리 완료 인증"은 `registerForActivityResult`로 `CameraActivity`(`id`, `reward_points`, `targets` JSON 문자열)를 열고 `RESULT_OK`면 A4로 다시 그린다. "미션 취소"는 확인 창 → A10 → 토스트 "미션을 취소했어요" → `finish()`. `ApiClient.cancelMission`(A7과 같은 본문 없는 POST를 `emptyPost` 하나로 묶음), `ApiConfig.cancelUrl`.
 - **2단계 (인증 카메라: 후면·셔터·A8)**: 2차 구현에서 반영함. `CameraActivity`는 후면 카메라, 반투명 띠의 큰 `statusText`와 작은 `hintText`, 72dp 원형 `btnShutter` "찍기". 셔터는 카메라가 묶인 뒤에 켜지고 요청 중에는 꺼진다. 누르면 `previewView.getBitmap()` 한 장을 긴 변 640px·JPEG 85로 만들어 A8에 `image`(`photo.jpg`) 하나로 보낸다. 부족하면 `Labels.progress`로 "책 2/2, 컵 0/1"을 보이고 셔터를 다시 켜고, 일치하면 취소 불가 대화상자 "정리 완료! 스탬프 %d개를 받았어요" → "확인" → `RESULT_OK`로 닫는다. `ApiClient.complete`(multipart, 토큰), `ApiConfig.completeUrl`·`PHOTO_MAX_SIDE`·`PHOTO_JPEG_QUALITY`, `Labels.progress`(정리 대상과 키 정렬을 `sortedKeys`로 같이 씀). 요청이 실패하면 토스트만 띄우고 셔터는 꺼진 채로 남는다(예외 처리 생략, 뒤로 가서 다시 열면 된다).
+
+### 10.3 화면 디자인 반영 기록 (화면 구성도 → 앱)
+
+[화면 구성도](https://claude.ai/artifact/L8eDxrN6NLbptsVSVTJpH9)의 교육자 5화면·아이 6화면에 맞춰 화면 모양만 바꿨다. API 호출, 화면 흐름, 알림 서비스 동작은 그대로다.
+
+- **값 모음**: 색·간격·글자 크기를 `colors.xml`·`dimens.xml`, 화면 문구를 `strings.xml`, 버튼·입력창·탭·배지 모양을 `themes.xml`의 스타일로 모았다(1.0). 테마는 밝은 테마로 고정했다.
+- **로그인**: 로고, 안내 문구, 입력 라벨을 더하고 입력창 48dp, 짙은 로그인 버튼 52dp.
+- **미션 보드**: 테두리 버튼 두 개를 양 끝에, 흰 요약 배너, 파랑 테두리 알림 카드(사진 96×72dp, 파랑 "미션 생성"), 짙은 밑줄 탭과 구분선, 44dp 검색 줄, 흰 미션 카드(썸네일 150dp, 17sp 제목, 옅은 색 배지).
+- **미션 상세**: 240dp 사진, 24sp 제목, 큰 배지, 초록 완료 시각, 흰 정리 대상 상자, 화면 아래쪽의 분홍 "정리 완료 인증"(카메라 아이콘)·파랑 테두리 "미션 취소". 취소 확인 창을 `dialog_cancel.xml`로 바꿨다.
+- **인증 카메라**: 어두운 바탕과 상태 표시줄, 26sp 결과 표시, 흰 고리 셔터(꺼지면 회색), 일치하면 "확인했어요". 스탬프 대화상자를 `dialog_stamp.xml`(분홍 고리 체크 아이콘)로 바꿨다.
+- **화면 구성도와 다르게 둔 것**
+  - 글꼴: 구성도의 IBM Plex Sans KR 대신 기기 기본 글꼴을 쓴다. 한글 글꼴 파일을 앱에 넣거나 내려받는 설정을 늘리지 않으려는 것이다.
+  - 로그인 화면의 색: 구성도는 교육자(파랑)·아이(분홍) 로그인을 따로 그렸지만, 로그인 전에는 역할을 모르므로 짙은 중립색 하나로 그렸다.
+  - 탭 글자: 구성도는 선택된 탭만 굵게 썼지만, 탭 글자는 모두 굵게 두고 색으로 구분한다(`TabLayout`은 선택 여부로 굵기를 바꾸는 설정이 없다).
+  - 인증 카메라 미리보기는 화면 전체를 채운다. 구성도의 점선 상자는 미리보기 자리를 나타낸 것이다.
+  - 구성도 화면 아래의 회색 설명 글(예: "저장된 토큰이 있으면…", "AlertService가 하는 일")은 구성도를 읽는 사람을 위한 주석이라 앱에 넣지 않았다. 기기 알림 화면(교육자 2번)은 Android 시스템 알림이라 모양을 바꿀 수 없고, 제목·본문 문구는 이미 구성도와 같다.
+  - "미션 보드" 돌아가기 버튼과 빈 목록 안내 문구는 요구조건에 없어 만들지 않았다(9장 제안).
+- **확인**: `.\gradlew.bat assembleDebug` 통과. 에뮬레이터 화면으로는 확인하지 않았다.
 
 ---
 

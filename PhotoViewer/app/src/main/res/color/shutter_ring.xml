@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 셔터 고리와 글자: 켜지면 흰색, 꺼지면 회색 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/camera_off" android:state_enabled="false" />
+    <item android:color="@color/white" />
+</selector>
