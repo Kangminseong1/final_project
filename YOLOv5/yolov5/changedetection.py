@@ -12,9 +12,10 @@ class ChangeDetection:
         self.host = cfg["host"]
         self.allowed_classes = set(cfg["allowed_classes"])
         self.roi = cfg.get("roi", [0.0, 0.0, 1.0, 1.0])
-        self.leave_delay = cfg.get("leave_delay_sec", 10)
-        self.last_person = time.monotonic()        # 시작 = 사람이 방금 떠남
-        self.prev = None
+        self.leave_delay = cfg.get("leave_delay_sec", 10)   # 사람 없이 같은 구성이 이어져야 하는 시간
+        self.candidate = None                      # 지금 지켜보는 구성
+        self.since = time.monotonic()              # candidate를 처음 본 시각
+        self.prev = None                           # 직전에 게시한 구성
         res = requests.post(self.host + "/api-token-auth/",
                             {"username": cfg["username"], "password": cfg["password"]})
         self.headers = {"Authorization": "Token " + res.json()["token"],
@@ -33,16 +34,19 @@ class ChangeDetection:
         labels = [(names[int(c)], (x1 + x2) / 2, (y1 + y2) / 2)
                   for x1, y1, x2, y2, _, c in det.tolist()]
         now = time.monotonic()
-        if any(n == "person" for n, _, _ in labels):        # 2.1절 E-7
-            self.last_person = now
-            return
-        if now - self.last_person < self.leave_delay:       # 떠난 뒤 대기
+        if any(n == "person" for n, _, _ in labels):        # 2.1절 E-7: 사람이 보이면 처음부터
+            self.candidate = None
             return
         x1, y1, x2, y2 = self.roi_px(image)                 # 2.2절 E-2, E-6
         current = {}
         for n, cx, cy in labels:
             if n in self.allowed_classes and x1 <= cx < x2 and y1 <= cy < y2:
                 current[n] = current.get(n, 0) + 1
+        if current != self.candidate:                       # 구성이 바뀌면 처음부터
+            self.candidate, self.since = current, now
+            return
+        if now - self.since < self.leave_delay:             # 같은 구성이 대기 시간만큼 유지돼야 함
+            return
         if current == self.prev:                            # 2.3절 E-3
             return
         self.prev = current
