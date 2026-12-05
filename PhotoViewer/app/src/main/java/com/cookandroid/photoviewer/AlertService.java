@@ -57,7 +57,7 @@ public class AlertService extends Service {
     private void poll() {
         AlertItem prev = AlertState.latest;
         Background.run(() -> fetch(prev), item -> {
-            if (item != null && !AlertState.hadAlert) {
+            if (item != null && item.notify && !AlertState.hadAlert) {
                 AlertNotifier.showAlert(this, item);
             }
             AlertState.update(item);

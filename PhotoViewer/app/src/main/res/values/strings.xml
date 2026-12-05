@@ -21,6 +21,7 @@
     <!-- 알림 카드 -->
     <string name="alert_photo">감지 사진</string>
     <string name="alert_title">물건 %1$d개가 쌓였어요</string>
+    <string name="alert_title_below">물건 %1$d개가 있어요</string>
     <string name="alert_time">%1$s 감지</string>
     <string name="alert_create">미션 생성</string>
     <string name="alert_created">미션을 만들었어요</string>
