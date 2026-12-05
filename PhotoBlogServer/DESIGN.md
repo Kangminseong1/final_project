@@ -693,6 +693,15 @@ class IsMember(RolePermission):          # 교육자와 아이
 - 서버 관리 화면(`/`, `/post/<id>/`, 화면 구성은 나중에 정함)과 관리자 페이지(`/admin/`)는 Django 뷰라 토큰 대신 관리자 로그인 세션을 쓴다. 둘 다 `is_staff` 계정만 들어간다. 가정 계정은 `is_staff`를 켜지 않으므로 운영자만 쓴다(5.1, 5.4).
 - 업로드 사진(`/media/...`)은 지금처럼 `static()`으로 공개 제공한다. 앱이 `image` URL로 사진을 바로 받을 수 있어야 하기 때문이다. 사진 주소 인증은 범위 밖이다(계약).
 
+### 4.6 개발·배포 설정 (`mysite/settings.py`, `manage.py`)
+
+- `SECRET_KEY`와 `DEBUG`는 코드에 두지 않고 환경변수로 읽는다.
+  - `DJANGO_DEBUG`: `1`일 때만 `DEBUG = True`. `manage.py`가 기본값 `1`을 넣으므로 `runserver`·`test`는 그대로 개발 모드다. 배포 WSGI에는 기본값이 없어 `DEBUG`가 꺼진다.
+  - `DJANGO_SECRET_KEY`: 배포(`DEBUG` 꺼짐)에서 없으면 `ImproperlyConfigured`로 시작하지 않는다. 개발 모드에서 없으면 개발 전용 고정 키를 쓴다.
+- `DEBUG`가 꺼지면 `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`를 켠다. HTTPS 강제는 PythonAnywhere의 Force HTTPS로 한다.
+- `DEBUG`가 꺼지면 `static()`이 `/static/`·`/media/`를 내주지 않는다. 배포 서버에서 `collectstatic`을 하고 웹 서버의 정적 파일 경로(`/static/` → `staticfiles`, `/media/` → `media`)를 따로 연결한다.
+- 예전 코드에 박혀 있던 키는 git 기록에 남아 있으므로 쓰지 않는다. 배포 서버에는 새로 만든 키를 넣는다.
+
 ---
 
 ## 5. 서버 관리 화면과 관리자 페이지 — S-10
@@ -1044,7 +1053,8 @@ flowchart TB
 | `blog/static/css/blog.css` | 수정 | 상태 배지 색 3개 추가, `.save`·`.top-menu` 삭제 | S-10, R6 |
 | `blog/tests.py` | 삭제 | `blog/tests/` 패키지로 다시 씀(6.5) | R10 |
 | `blog/tests/` | 신규 | `base.py`, `test_posts.py`, `test_board.py`, `test_missions.py`, `test_web.py` (6.5) | R10 |
-| `mysite/settings.py` | 수정 | 인증·권한 클래스, `JSONRenderer`만 두기, `PAGE_SIZE` 삭제 | S-1, R9 |
+| `mysite/settings.py` | 수정 | 인증·권한 클래스, `JSONRenderer`만 두기, `PAGE_SIZE` 삭제. `SECRET_KEY`·`DEBUG`를 환경변수로(4.6) | S-1, R9 |
+| `manage.py` | 수정 | `DJANGO_DEBUG=1` 기본값(4.6) | — |
 | `socket_server/` | 폴더 삭제 | 패킷 캡처 실습 도구. 어느 파트도 쓰지 않고 8000번 포트가 `runserver`와 겹친다. 초기 정리에서 삭제함 | R1 |
 | `media/images/2026/`, `media/images/pig.png` | 삭제 | 옛 사진 파일(1.3의 4번). 초기 정리에서 삭제함 | R7 |
 | `db.sqlite3` | 삭제 | 침입 기록 시절 데이터. 초기 정리에서 삭제함. 구현 후 `migrate`로 새로 만든다 | — |
