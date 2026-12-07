@@ -1,6 +1,6 @@
-# YOLOv5 (엣지 파트) 현재 구성
+# Edge_System (엣지 파트) 현재 구성
 
-정리정돈 습관 게임의 엣지 카메라다. 요구조건 E-1 ~ E-8을 구현한 코드(`main`의 1차 반영 시점)를 설명한다. 설계 근거는 [YOLOv5/DESIGN.md](../YOLOv5/DESIGN.md)에 있다.
+정리정돈 습관 게임의 엣지 카메라다. 요구조건 E-1 ~ E-8을 구현한 코드(`main`의 1차 반영 시점)를 설명한다. 설계 근거는 [Edge_System/DESIGN.md](../Edge_System/DESIGN.md)에 있다.
 
 ## 1. 역할
 
@@ -11,15 +11,15 @@
 
 ## 2. 기술 스택
 
-- Ultralytics YOLOv5 추론 파이프라인([detect.py](../YOLOv5/yolov5/detect.py)), 가중치 `yolov5s.pt`(git 추적 안 함), 클래스 정의 `data/coco128.yaml`(COCO 80종)
+- Ultralytics YOLOv5 추론 파이프라인([detect.py](../Edge_System/yolov5/detect.py)), 가중치 `yolov5s.pt`(git 추적 안 함), 클래스 정의 `data/coco128.yaml`(COCO 80종)
 - 추론 기준값은 원본 기본값 그대로: 입력 640×640, 신뢰도 0.25, NMS IoU 0.45. 서버의 완료 판정도 같은 기준값을 쓴다.
-- 연동 모듈([changedetection.py](../YOLOv5/yolov5/changedetection.py)): `json`, `pathlib`, `time`, `cv2`, `requests`
-- 가상환경: `YOLOv5/yolov5/venv` (git 추적 안 함)
+- 연동 모듈([changedetection.py](../Edge_System/yolov5/changedetection.py)): `json`, `pathlib`, `time`, `cv2`, `requests`
+- 가상환경: `Edge_System/yolov5/venv` (git 추적 안 함)
 
 ## 3. 파일 구성
 
 ```text
-YOLOv5/
+Edge_System/
 ├── DESIGN.md
 └── yolov5/                       Ultralytics 원본 (아래 네 파일만 이 프로젝트에서 바꿈)
     ├── detect.py                 추론 루프. ChangeDetection 연동 다섯 곳
@@ -84,5 +84,5 @@ copy edge_config.example.json edge_config.json
 python detect.py --source 0
 ```
 
-- `YOLOv5/yolov5/`에서 실행한다. `edge_config.json`에 서버 주소와 엣지 계정을 채운다.
+- `Edge_System/yolov5/`에서 실행한다. `edge_config.json`에 서버 주소와 엣지 계정을 채운다.
 - 웹캠 한 대(`--source 0`)를 전제한다. `--nosave`는 붙이지 않아도 된다.

@@ -1,6 +1,6 @@
-# PhotoBlogServer (서버 파트) 현재 구성
+# Service_System (서버 파트) 현재 구성
 
-정리정돈 습관 게임의 서버다. 요구조건 S-1 ~ S-13과 계약 API A1 ~ A4, A6 ~ A10을 구현한 코드(`main`의 2차 반영 시점)를 설명한다. 설계 근거는 [PhotoBlogServer/DESIGN.md](../PhotoBlogServer/DESIGN.md)에 있다.
+정리정돈 습관 게임의 서버다. 요구조건 S-1 ~ S-13과 계약 API A1 ~ A4, A6 ~ A10을 구현한 코드(`main`의 2차 반영 시점)를 설명한다. 설계 근거는 [Service_System/DESIGN.md](../Service_System/DESIGN.md)에 있다.
 
 ## 1. 역할
 
@@ -13,8 +13,8 @@
 
 - Django `6.1.1`, Django REST Framework `3.18.1`, `rest_framework.authtoken` ([requirements.txt](../requirements.txt))
 - `opencv-python-headless`(ONNX 추론, NMS), `numpy`, `pillow`(사진 열기, 레터박스)
-- SQLite (`PhotoBlogServer/db.sqlite3`, git 추적 안 함. `migrate`로 만든다)
-- [settings.py](../PhotoBlogServer/mysite/settings.py)
+- SQLite (`Service_System/db.sqlite3`, git 추적 안 함. `migrate`로 만든다)
+- [settings.py](../Service_System/mysite/settings.py)
   - `REST_FRAMEWORK`: 인증은 `TokenAuthentication` 하나, 기본 권한 `IsAuthenticated`, 응답은 `JSONRenderer`만. 페이지 없이 배열로 응답
   - `TIME_ZONE = 'Asia/Seoul'`, `USE_TZ = True`
   - `ALLOWED_HOSTS`: `127.0.0.1`, `10.0.2.2`(에뮬레이터), `.pythonanywhere.com`
@@ -23,7 +23,7 @@
 ## 3. 폴더 구성
 
 ```text
-PhotoBlogServer/
+Service_System/
 ├── manage.py
 ├── mysite/                 settings.py, urls.py(admin, api-token-auth, blog), wsgi.py, asgi.py
 ├── blog/
@@ -51,7 +51,7 @@ PhotoBlogServer/
 └── media/images/           업로드 사진 (default_error.png만 추적)
 ```
 
-## 4. 데이터 모델 ([models.py](../PhotoBlogServer/blog/models.py))
+## 4. 데이터 모델 ([models.py](../Service_System/blog/models.py))
 
 | 모델 | 필드 | 설명 |
 | :--- | :--- | :--- |
@@ -68,7 +68,7 @@ PhotoBlogServer/
 - `Post.NEWEST_FIRST`(`-published_date`, `-id`)가 API 목록과 서버 관리 화면의 공통 정렬 기준이다.
 - 운영자 계정은 `Profile`이 없는 `superuser`다.
 
-## 5. API ([api/](../PhotoBlogServer/blog/api/))
+## 5. API ([api/](../Service_System/blog/api/))
 
 | API | 경로 | 권한 | 입구 → 규칙 | 동작 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -86,7 +86,7 @@ PhotoBlogServer/
 - `PATCH`·`PUT`·`DELETE /api_root/Post/<id>/`는 만들지 않아 405다. `/frame/`과 `/api_root/` 목차 화면은 없다.
 - 업로드 사진(`/media/...`)은 인증 없이 제공한다.
 
-## 6. 판정 엔진 ([detection.py](../PhotoBlogServer/blog/detection.py))
+## 6. 판정 엔진 ([detection.py](../Service_System/blog/detection.py))
 
 1. 사진을 RGB로 바꿔 긴 변 640에 맞춘 뒤 회색(114) 640×640 캔버스 가운데에 놓는다(레터박스).
 2. `yolov5s.onnx`를 `cv2.dnn`으로 추론한다. 출력은 후보 박스 25200개다.
@@ -100,8 +100,8 @@ PhotoBlogServer/
 
 ## 7. 서버 관리 화면과 관리자 페이지
 
-- **서버 관리 화면** ([web.py](../PhotoBlogServer/blog/web.py)): `/`(목록), `/post/<id>/`(상세). `staff_member_required`라 운영자만 들어오고, 로그인은 관리자 페이지 것을 쓴다. 모든 가정의 기록을 가정·상태·정리 대상과 함께 보여 준다. 화면 구성은 아직 정하지 않았고 지금은 최소 화면이다.
-- **관리자 페이지** ([admin.py](../PhotoBlogServer/blog/admin.py)): 가정 추가 화면에서 계정 세 개와 역할을 한 번에 지정한다. 사용자 목록에 가정·역할 열, 게시물 목록에 가정·상태·정리 대상 열과 가정·상태 필터가 있다. 기록을 고치거나 지우는 곳은 여기뿐이다.
+- **서버 관리 화면** ([web.py](../Service_System/blog/web.py)): `/`(목록), `/post/<id>/`(상세). `staff_member_required`라 운영자만 들어오고, 로그인은 관리자 페이지 것을 쓴다. 모든 가정의 기록을 가정·상태·정리 대상과 함께 보여 준다. 화면 구성은 아직 정하지 않았고 지금은 최소 화면이다.
+- **관리자 페이지** ([admin.py](../Service_System/blog/admin.py)): 가정 추가 화면에서 계정 세 개와 역할을 한 번에 지정한다. 사용자 목록에 가정·역할 열, 게시물 목록에 가정·상태·정리 대상 열과 가정·상태 필터가 있다. 기록을 고치거나 지우는 곳은 여기뿐이다.
 - 웹 글 작성·수정 화면, `js_test` 페이지, `socket_server/`는 없앴다.
 
 ## 8. 실행과 확인
@@ -114,5 +114,5 @@ python manage.py runserver
 python manage.py test blog
 ```
 
-- `PhotoBlogServer/`에서 실행한다. 가상환경은 루트의 `venv`다.
+- `Service_System/`에서 실행한다. 가상환경은 루트의 `venv`다.
 - 테스트 32개는 역할 권한, 가정 분리, 덮어쓰기, 알림 조건, 미션 생성·취소, 운영자 화면을 다룬다. 실제 사진이 필요한 A8 판정은 수동으로 확인한다.

@@ -1,6 +1,6 @@
-# PhotoViewer (앱 파트) 현재 구성
+# Client_System (앱 파트) 현재 구성
 
-정리정돈 습관 게임의 Android 앱이다. 요구조건 C-1 ~ C-8을 구현한 코드(`main`의 2차 반영 시점)를 설명한다. 설계 근거는 [PhotoViewer/DESIGN.md](../PhotoViewer/DESIGN.md)에 있다.
+정리정돈 습관 게임의 Android 앱이다. 요구조건 C-1 ~ C-8을 구현한 코드(`main`의 2차 반영 시점)를 설명한다. 설계 근거는 [Client_System/DESIGN.md](../Client_System/DESIGN.md)에 있다.
 
 ## 1. 역할
 
@@ -11,16 +11,16 @@
 
 ## 2. 기술 스택과 설정
 
-- Java 11, `minSdk 33`, `targetSdk 36`, AGP `9.0.1` ([app/build.gradle.kts](../PhotoViewer/app/build.gradle.kts))
-- 의존성: `appcompat`, `material`(TabLayout, MaterialCardView), `activity`, `recyclerview`, CameraX(`camera2`, `lifecycle`, `view`) ([libs.versions.toml](../PhotoViewer/gradle/libs.versions.toml))
+- Java 11, `minSdk 33`, `targetSdk 36`, AGP `9.0.1` ([app/build.gradle.kts](../Client_System/app/build.gradle.kts))
+- 의존성: `appcompat`, `material`(TabLayout, MaterialCardView), `activity`, `recyclerview`, CameraX(`camera2`, `lifecycle`, `view`) ([libs.versions.toml](../Client_System/gradle/libs.versions.toml))
 - 네트워크: `HttpURLConnection` + `org.json`. `AsyncTask`는 쓰지 않는다
-- [AndroidManifest.xml](../PhotoViewer/app/src/main/AndroidManifest.xml)
+- [AndroidManifest.xml](../Client_System/app/src/main/AndroidManifest.xml)
   - 권한: `INTERNET`, `CAMERA`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`
   - LAUNCHER는 `LoginActivity`, `MainActivity`는 `singleTop`
   - `AlertService`는 `foregroundServiceType="specialUse"`
   - `allowBackup="false"`: 저장한 토큰이 백업으로 기기 밖에 복사되지 않게 한다
-- [network_security_config.xml](../PhotoViewer/app/src/main/res/xml/network_security_config.xml): 평문 HTTP는 에뮬레이터의 로컬 서버(`10.0.2.2`)만 허용한다
-- [ApiConfig.java](../PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/ApiConfig.java)
+- [network_security_config.xml](../Client_System/app/src/main/res/xml/network_security_config.xml): 평문 HTTP는 에뮬레이터의 로컬 서버(`10.0.2.2`)만 허용한다
+- [ApiConfig.java](../Client_System/app/src/main/java/com/cookandroid/photoviewer/ApiConfig.java)
   - `SITE_URL`: 지금은 `http://10.0.2.2:8000`(에뮬레이터 + 로컬 서버). 배포 서버 주소는 주석으로 두고 바꿔 쓴다
   - `ALERT_INTERVAL_MS = 30_000`, `TIMEOUT_MS = 10_000`, `PHOTO_MAX_SIDE = 640`, `PHOTO_JPEG_QUALITY = 85`
 
@@ -90,6 +90,6 @@
 .\gradlew.bat assembleDebug
 ```
 
-- `PhotoViewer/`에서 실행한다. 결과는 `app/build/outputs/apk/debug/app-debug.apk`다.
+- `Client_System/`에서 실행한다. 결과는 `app/build/outputs/apk/debug/app-debug.apk`다.
 - 에뮬레이터 확인은 로컬 서버(`10.0.2.2:8000`)로, 실기기 확인은 `SITE_URL`을 배포 서버로 바꿔서 한다.
 - 화면 구성도 원본은 `design/project/`, UI 흐름도 원본은 `ui_flow.html`에 있다.

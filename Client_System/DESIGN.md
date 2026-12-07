@@ -1,6 +1,6 @@
-# PhotoViewer 세부 설계 — 정리정돈 습관 게임 Android 앱
+# Client_System 세부 설계 — 정리정돈 습관 게임 Android 앱
 
-이 문서는 앱 파트(`PhotoViewer/`)를 어떻게 만들지 정한다. 무엇을 만들지는 [idea4_requirements.md](../docs/idea4_requirements.md)의 C-1 ~ C-8과 4장, 파트 사이의 약속은 루트 [CLAUDE.md](../CLAUDE.md)의 인터페이스 계약(앱은 A1, A3, A4, A6 ~ A10을 부른다)을 따른다. 이 문서가 그 둘과 다르면 그 둘이 맞다.
+이 문서는 앱 파트(`Client_System/`)를 어떻게 만들지 정한다. 무엇을 만들지는 [idea4_requirements.md](../docs/idea4_requirements.md)의 C-1 ~ C-8과 4장, 파트 사이의 약속은 루트 [CLAUDE.md](../CLAUDE.md)의 인터페이스 계약(앱은 A1, A3, A4, A6 ~ A10을 부른다)을 따른다. 이 문서가 그 둘과 다르면 그 둘이 맞다.
 
 - 앱은 프레임을 보내고 A8 응답을 표시하기만 한다. 일치 여부를 앱에서 계산하지 않는다.
 - 아이는 미션을 보고 사진으로 인증하기만 한다(고정된 결정 7). 앱에는 글을 쓰거나 게시물을 고치는 화면이 없다.

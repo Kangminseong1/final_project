@@ -4,7 +4,7 @@
 
 - 요구조건: [idea4_requirements.md](idea4_requirements.md)
 - 인터페이스 계약(API A1 ~ A10): [../CLAUDE.md](../CLAUDE.md)
-- 세부 설계: [서버](../PhotoBlogServer/DESIGN.md) · [앱](../PhotoViewer/DESIGN.md) · [엣지](../YOLOv5/DESIGN.md)
+- 세부 설계: [서버](../Service_System/DESIGN.md) · [앱](../Client_System/DESIGN.md) · [엣지](../Edge_System/DESIGN.md)
 
 동작 순서와 게시물 상태는 [system_diagram.md](system_diagram.md)에 있다.
 
@@ -57,7 +57,7 @@ flowchart LR
 flowchart LR
     CAM["웹캠"]
 
-    subgraph EDGE["엣지 시스템 · YOLOv5"]
+    subgraph EDGE["엣지 시스템 · Edge_System (YOLOv5)"]
         direction LR
         E_CFG[/"edge_config.json<br/>서버 주소 · 엣지 계정<br/>허용 목록 · 감시 영역 · 대기 시간"/]
         E_DETECT["detect.py<br/>yolov5s.pt<br/>COCO 80종 검출<br/>미리보기에 감시 영역 표시"]
@@ -157,7 +157,7 @@ flowchart TB
     OPERATOR --> S_URLS
 ```
 
-화살표는 한 방향(경로 → 입구 → 규칙 → 공통 → 데이터)이고, 상태를 바꾸는 일은 규칙 모듈에서만 한다. 더 자세한 의존 규칙은 [서버 설계서](../PhotoBlogServer/DESIGN.md) 6.2절에 있다.
+화살표는 한 방향(경로 → 입구 → 규칙 → 공통 → 데이터)이고, 상태를 바꾸는 일은 규칙 모듈에서만 한다. 더 자세한 의존 규칙은 [서버 설계서](../Service_System/DESIGN.md) 6.2절에 있다.
 
 ### 2.3 클라이언트 시스템
 
@@ -166,7 +166,7 @@ flowchart TB
     EDU(["교육자"])
     KID(["아이"])
 
-    subgraph APP["클라이언트 시스템 · PhotoViewer (Android)"]
+    subgraph APP["클라이언트 시스템 · Client_System (Android)"]
         direction TB
         subgraph L_SCREEN["화면"]
             C_LOGIN["LoginActivity<br/>로그인"]

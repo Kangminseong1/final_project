@@ -10,14 +10,14 @@ flowchart LR
     KID(["아이"])
     EDU(["교육자"])
 
-    subgraph EDGE["Edge System (YOLOv5)"]
+    subgraph EDGE["Edge System (Edge_System, YOLOv5)"]
         direction TB
         DET["detect.py<br/>yolov5s.pt로 COCO 80종 검출<br/>검출 결과와 원본 프레임 전달"]
         CD["ChangeDetection<br/>사람이 떠나고 10초 뒤<br/>감시 영역 안 허용 목록을 종류별로 집계<br/>구성이 바뀔 때만 게시"]
         DET --> CD
     end
 
-    subgraph SERVER["Service System (PhotoBlogServer, Django + DRF)"]
+    subgraph SERVER["Service System (Service_System, Django + DRF)"]
         direction TB
         AUTH["토큰 인증<br/>역할 검사 · 가정 범위"]
         API["REST API<br/>게시 · 목록 · 알림 · 미션 생성<br/>완료 · 취소 · 요약"]
@@ -32,7 +32,7 @@ flowchart LR
         WEB --> DB
     end
 
-    subgraph APP["Client System (PhotoViewer, Android)"]
+    subgraph APP["Client System (Client_System, Android)"]
         direction TB
         LOGIN["로그인 · 로그아웃"]
         BOARD["미션 보드<br/>요약 배너 · 할 일 / 완료 탭<br/>제목 검색"]
@@ -67,7 +67,7 @@ flowchart LR
 sequenceDiagram
     autonumber
     participant E as 엣지 (YOLOv5)
-    participant S as 서버 (PhotoBlogServer)
+    participant S as 서버 (Service_System)
     participant T as 교육자 앱
     participant K as 아이 앱
 

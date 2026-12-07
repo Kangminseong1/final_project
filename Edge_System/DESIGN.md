@@ -1,4 +1,4 @@
-# 엣지 세부 설계 (`YOLOv5`)
+# 엣지 세부 설계 (`Edge_System`)
 
 정리정돈 습관 게임의 엣지 파트를 어떻게 만들지 정한 문서다. 무엇을 만들지는 루트 [CLAUDE.md](../CLAUDE.md)의 고정된 결정·인터페이스 계약과 [idea4_requirements.md](../docs/idea4_requirements.md) 3.3절(어질러짐 기준)·3.4절(E-1 ~ E-8)을 따른다. 이 문서는 그 안에서 구현 방식만 정한다.
 

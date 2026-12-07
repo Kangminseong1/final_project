@@ -25,8 +25,7 @@
 | 5. 보상 | 서버 | 통과 시 미션 완료, 스탬프 +1 |
 
 - 판정에서 부족하면 "책 2/2, 컵 0/1"처럼 표시하고 다시 찍기 가능
-- 교육자는 진행 중인 미션 취소 가능 (스탬프 없음)
-- 미션이 진행 중인 동안에는 알림 없음
+- 교육자는 진행 중인 미션 취소 가능
 
 ---
 
@@ -36,9 +35,9 @@
 
 | 파트 | 폴더 | 기술 | 역할 |
 | :--- | :--- | :--- | :--- |
-| 엣지 | `YOLOv5/` | YOLOv5 (`yolov5s.pt`), OpenCV, requests | 카메라 영상에서 물건 검출, 개수 변화 감지, 서버 게시 |
-| 서버 | `PhotoBlogServer/` | Django 6.1, DRF 3.18, OpenCV DNN (`yolov5s.onnx`), SQLite | 토큰 인증, 역할 권한, 가정별 기록, 알림, 미션, 완료 판정, 스탬프 집계 |
-| 앱 | `PhotoViewer/` | Android (Java 11, minSdk 33), CameraX | 로그인, 미션 보드, 알림 카드, 인증 카메라 |
+| 엣지 | `Edge_System/` | YOLOv5 (`yolov5s.pt`), OpenCV, requests | 카메라 영상에서 물건 검출, 개수 변화 감지, 서버 게시 |
+| 서버 | `Service_System/` | Django 6.1, DRF 3.18, OpenCV DNN (`yolov5s.onnx`), SQLite | 토큰 인증, 역할 권한, 가정별 기록, 알림, 미션, 완료 판정, 스탬프 집계 |
+| 앱 | `Client_System/` | Android (Java 11, minSdk 33), CameraX | 로그인, 미션 보드, 알림 카드, 인증 카메라 |
 
 ### 3.2 계정 역할
 
@@ -51,77 +50,41 @@
 
 ---
 
-## 4. 구성도
+## 4. 실행 방법
 
-```mermaid
-flowchart LR
-    CAM["카메라"] -->|영상| EDGE["엣지<br/>YOLOv5"]
-    EDGE -->|"사진 + 종류별 개수 게시"| SERVER["서버<br/>Django + DRF"]
-    APP["앱<br/>PhotoViewer"] -->|"목록 · 알림 · 미션 · 사진 인증"| SERVER
-    EDU(["교육자"]) --> APP
-    KID(["아이"]) --> APP
-    OPS(["운영자"]) -->|"관리자 페이지"| SERVER
-```
+### 4.1 접속 정보
 
-- 엣지 → 서버: 토큰 발급 후 구성이 바뀔 때마다 감지 기록 게시
-- 앱 → 서버: 토큰 인증, 계정 역할(교육자 · 아이)에 맞는 기능만 사용
-- 운영자 → 서버: 브라우저로 관리자 페이지 접속
+- 서버 주소: `https://alstjde241.pythonanywhere.com`
+- 계정: `url.txt`
 
----
+| 계정 | 쓰는 곳 |
+| :--- | :--- |
+| 관리자 | 브라우저로 웹 관리 화면 접속 |
+| 교육자, 아이 | 앱 로그인 |
+| 엣지 | 엣지 PC의 `edge_config.json` |
 
-## 5. 폴더 구조
+### 4.2 환경변수
 
-```text
-photoblog/
-├── PhotoBlogServer/        서버 (Django 프로젝트)
-├── PhotoViewer/            앱 (Android Gradle 프로젝트)
-├── YOLOv5/
-│   └── yolov5/             엣지 (Ultralytics YOLOv5 + changedetection.py)
-├── docs/                   설계 문서
-└── requirements.txt        서버 의존성
-```
+아래는 배포 서버에 이미 설정되어 있는 이름이다. 엣지는 `edge_config.json`, 앱은 `ApiConfig.java`로 설정한다.
 
----
+| 이름 | 쓰는 곳 | 내용 |
+| :--- | :--- | :--- |
+| `DJANGO_SECRET_KEY` | 서버 | Django 비밀 키. 배포 서버에서는 필수 |
+| `DJANGO_DEBUG` | 서버 | `1`이면 개발 모드. 배포 서버에는 넣지 않음 |
 
-## 6. 실행 방법
+### 4.3 웹 관리 화면
 
-실행 순서: 서버 → 가정과 계정 → 엣지 → 앱
+1. 브라우저로 `https://alstjde241.pythonanywhere.com/admin/` 접속 → 관리자 계정으로 로그인
+2. `https://alstjde241.pythonanywhere.com/` 접속 → 모든 가정의 감지 기록과 미션 목록 확인
 
-### 6.1 서버
+### 4.4 엣지
 
-루트(`photoblog/`)에서 실행
+웹캠이 달린 PC에서 `Edge_System/yolov5/`로 이동해 실행
 
 ```powershell
+python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-cd PhotoBlogServer
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
-
-- 테스트: `python manage.py test blog`
-
-- `createsuperuser`로 만든 계정 = 운영자 계정
-- 로컬 주소: `http://127.0.0.1:8000`
-- 실기기나 다른 PC에서 접속할 때는 배포 서버 사용
-
-### 6.2 가정과 계정 만들기
-
-1. `http://127.0.0.1:8000/admin/`에 운영자 계정으로 로그인
-2. **사용자 추가** 3회: 교육자 · 아이 · 엣지 계정
-   - 스태프 권한, 최상위 사용자 권한은 끈 상태로 둠
-3. **가정 추가**: 가정 이름 입력 → 아래 세 줄에 2번의 계정과 역할 지정 → 저장
-
-- 가정 하나에 역할마다 계정 하나만 가능
-- 토큰은 각 계정이 로그인할 때 자동 발급 (운영자가 따로 전달할 필요 없음)
-
-### 6.3 엣지
-
-`YOLOv5/yolov5/`에서 실행
-
-```powershell
-venv\Scripts\activate
 copy edge_config.example.json edge_config.json
 python detect.py --source 0
 ```
@@ -130,10 +93,10 @@ python detect.py --source 0
 
   | 키 | 내용 |
   | :--- | :--- |
-  | `host` | 서버 주소 (끝에 `/` 없음) |
-  | `username`, `password` | 그 가정의 엣지 계정 |
+  | `host` | `https://alstjde241.pythonanywhere.com` |
+  | `username`, `password` | 엣지 계정 |
   | `roi` | 감시 영역 `[왼쪽, 위, 오른쪽, 아래]`, 화면 비율 0 ~ 1 |
-  | `allowed_classes` | 셀 물건 종류 (기본 12종, 보통 그대로 둠) |
+  | `allowed_classes` | 셀 물건 종류 (기본 12종, 그대로 둠) |
   | `leave_delay_sec` | 사람이 떠난 뒤 기다리는 시간 (기본 10초) |
 
 - 감시 영역 정하기: 미리보기 창의 초록 사각형이 바닥만 감싸도록 `roi` 조정 후 다시 실행
@@ -141,18 +104,32 @@ python detect.py --source 0
 - 사진·영상은 엣지 PC에 저장되지 않음
 - `edge_config.json`은 계정이 들어가므로 공유·커밋 금지
 
-### 6.4 앱
+### 4.5 앱
 
-`PhotoViewer/`에서 빌드 (또는 Android Studio로 폴더 열기)
+1. [ApiConfig.java](Client_System/app/src/main/java/com/cookandroid/photoviewer/ApiConfig.java)의 `SITE_URL`을 배포 서버 주소로 바꿈 (주석 처리된 줄을 살리고 `10.0.2.2` 줄을 주석 처리)
+2. `Client_System/`에서 빌드 후 설치 (또는 Android Studio로 폴더를 열어 실행)
 
 ```powershell
 .\gradlew.bat assembleDebug
+adb install app\build\outputs\apk\debug\app-debug.apk
 ```
 
-- 서버 주소: [ApiConfig.java](PhotoViewer/app/src/main/java/com/cookandroid/photoviewer/ApiConfig.java)의 `SITE_URL`
-  - 에뮬레이터 + 로컬 서버: `http://10.0.2.2:8000`
-  - 실기기: 배포 서버 주소
 - Android 13 이상
-- 실행 후 교육자 또는 아이 계정으로 로그인 (화면은 계정 역할에 따라 나뉨)
+- 교육자 또는 아이 계정으로 로그인 (화면은 계정 역할에 따라 나뉨)
 - 교육자 기기는 알림 표시 권한 허용 필요 (푸시 알림)
 - 기기 하나를 함께 쓸 때는 미션 보드의 로그아웃으로 계정 전환
+
+### 4.6 테스트 순서
+
+1. 엣지 실행 → 감시 영역에 정리 대상 물건을 합쳐서 3개 이상 놓고 화면 밖으로 나감
+2. 10초 뒤 엣지가 서버에 게시 → 교육자 앱에 알림 카드와 푸시 알림
+3. 교육자 앱에서 "미션 생성"
+4. 아이 앱에서 미션을 열고 정리 대상을 한 화면에 모아 셔터
+5. 판정 통과 시 미션 완료, 스탬프 +1 (부족하면 "책 2/2, 컵 0/1"처럼 표시되고 다시 찍기 가능)
+6. 웹 관리 화면에서 감지 기록과 완료된 미션 확인
+
+
+### 4.7 참고
+
+- 클라이언트 그룹은 Family A,B로 나뉘며 그룹 전환 시 엣지의 edge_config.json 파일도 그룹에 맞는 계정으로 수정한 뒤 실행
+- 예: Family A의 엣지 계정으로 서버로 보내면 Family B의 교육자, 아이 계정에는 해당 게시글이 보이지 않음

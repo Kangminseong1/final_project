@@ -1,0 +1,32 @@
+서버 주소: https://alstjde241.pythonanywhere.com
+
+조회용 계정(service blog 접속용)
+아이디: admin
+비밀번호: admin
+
+Family A
+- 교육자
+id: edu1
+pw: 1234
+
+- 아이
+id: child1
+pw: 1234
+
+- 엣지
+id: edge1
+pw: 1234
+
+
+Family B
+- 교육자
+id: edu2
+pw: 1234
+
+- 아이
+id: child2
+pw: 1234
+
+- 엣지
+id: edge2
+pw: 1234
