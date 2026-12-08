@@ -1,5 +1,5 @@
 {
-  "host": "http://127.0.0.1:8000",
+  "host": "https://alstjde241.pythonanywhere.com/",
   "username": "",
   "password": "",
   "allowed_classes": ["backpack", "book", "bottle", "bowl", "cell phone", "cup", "remote",

@@ -1,9 +1,11 @@
 서버 주소: https://alstjde241.pythonanywhere.com
+github 주소: https://github.com/Kangminseong1/final_project
 
 조회용 계정(service blog 접속용)
 아이디: admin
 비밀번호: admin
 
+앱 로그인 계정
 Family A
 - 교육자
 id: edu1
